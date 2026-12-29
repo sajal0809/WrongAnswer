@@ -59,13 +59,13 @@ function execute(module, runtime, inputs) {
   return parseOutput(out)
 }
 
-async function compileFixture({id, saved, seed}) {
+async function compileFixture({id, saved, seed, assets}) {
   let phase = 'Loading compiler'
   try {
     const start = performance.now()
     const [{compile}, runtime] = await Promise.all([
-      import('https://unpkg.com/browsercc@0.1.1/index.js'),
-      import('https://unpkg.com/@bjorn3/browser_wasi_shim@0.4.2/dist/index.js')
+      import(new URL('browsercc/index.js', assets).href),
+      import(new URL('@bjorn3/browser_wasi_shim/index.js', assets).href)
     ])
     phase = 'Compiling'
     postMessage({phase})
@@ -83,7 +83,7 @@ async function compileFixture({id, saved, seed}) {
   }
 }
 
-// A blob lets the standalone demo start a worker even from file://.
+// The blob has no relative base URL. The page supplies its absolute vendor URL.
 function workerSource() {
   return [fixture, encodeCases, parseOutput, execute, compileFixture,
     oracle, arrays, shrink, freshCases, evaluate].join('\n') + '\nself.onmessage = event => compileFixture(event.data)'

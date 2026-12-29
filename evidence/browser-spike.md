@@ -31,3 +31,9 @@ The first trace goes from five −2 values to [−1]. The partial repair still f
 [Run 1](https://github.com/sajal0809/WrongAnswer/actions/runs/52577680869) confirms the push of ff1a4a8 to main. Node tests, native C++ checks and npm installation passed. The command `npx playwright install --with-deps chromium` failed before the browser test. Detailed logs required sign-in, so the underlying install error is unknown.
 
 Codex changed the workflow to launch Chrome on the [Ubuntu 24.04 runner](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md) via PLAYWRIGHT_CHANNEL=chrome. Local runs still default to Playwright Chromium. The replacement needs a new CI run. Browser version and compatibility remain unverified.
+
+## Follow-up · Module loading
+
+[Run 2](https://github.com/sajal0809/WrongAnswer/actions/runs/52579814132) on ee7d414 reached the zero fixture in node scripts/check-browser.mjs. Chrome launched but importing browsercc from the UNPKG package root failed. The npm metadata for browsercc 0.1.1 and browser_wasi_shim 0.4.2 lists dist/index.js. The log did not include an HTTP status.
+
+Codex changed the build to copy both dist trees into the site and the smoke test to use installed Chrome under a project subpath with external HTTP requests blocked. Run node --test to check asset layout with temporary fixture files. Shell DNS failed for the npm registry, so real toolchain loading still requires a CI run.

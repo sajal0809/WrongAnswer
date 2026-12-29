@@ -83,7 +83,7 @@ el('compile').onclick = () => {
         render(data.result, data)
       }
     }
-    current.postMessage({id: el('choice').value, saved, seed: nextSeed()})
+    current.postMessage({assets: new URL('./vendor/', document.baseURI).href, id: el('choice').value, saved, seed: nextSeed()})
   } catch (error) {
     stop('Worker unavailable', error.message)
   } finally {
