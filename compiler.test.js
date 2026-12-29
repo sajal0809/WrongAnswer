@@ -18,7 +18,10 @@ test('standalone worker contains its dependencies and reports loading failures',
   const messages = []
   const self = {}
   // No import callback in this VM. The worker must explicitly surface that error.
-  vm.runInNewContext(source, {self, performance, URL, postMessage: m => messages.push(m)})
+  const context = {self, performance, URL, postMessage: m => messages.push(m)}
+  vm.runInNewContext(source, context)
+  assert.deepEqual(Array.from(context.fixtureFlags()),
+    ['-std=c++17', '-fno-exceptions'])
   await self.onmessage({data: {id:'zero', saved:[], assets:'https://example.org/WrongAnswer/vendor/'}})
   assert.match(messages[0].error, /Loading compiler failed.*import/i)
 })

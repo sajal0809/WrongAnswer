@@ -37,3 +37,9 @@ Codex changed the workflow to launch Chrome on the [Ubuntu 24.04 runner](https:/
 [Run 2](https://github.com/sajal0809/WrongAnswer/actions/runs/52579814132) on ee7d414 reached the zero fixture in node scripts/check-browser.mjs. Chrome launched but importing browsercc from the UNPKG package root failed. The npm metadata for browsercc 0.1.1 and browser_wasi_shim 0.4.2 lists dist/index.js. The log did not include an HTTP status.
 
 Codex changed the build to copy both dist trees into the site and the smoke test to use installed Chrome under a project subpath with external HTTP requests blocked. Run node --test to check asset layout with temporary fixture files. Shell DNS failed for the npm registry, so real toolchain loading still requires a CI run.
+
+## Follow-up · C++ exception linkage
+
+[Run 3](https://github.com/sajal0809/WrongAnswer/actions/runs/52580335592) on bf6dc41 reached wasm-ld in the zero fixture. The supplied log shows unresolved __cxa_allocate_exception and __cxa_throw. No candidate result was produced.
+
+Codex added -fno-exceptions to the shared C++17 fixture flags and checked that the worker includes them. Explicit C++ exception handling is outside this prototype. node --test passed 8/8. node scripts/check-native.js reproduced 62, 5 and 0 exhaustive failures and 29, 17 and 0 fresh failures with seed 123. These checks confirm native behavior only. The next Chrome run must verify WASI linking and execution.

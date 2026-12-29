@@ -59,6 +59,11 @@ function execute(module, runtime, inputs) {
   return parseOutput(out)
 }
 
+// browsercc's WASI libraries do not provide the C++ exception runtime.
+function fixtureFlags() {
+  return ['-std=c++17', '-fno-exceptions']
+}
+
 async function compileFixture({id, saved, seed, assets}) {
   let phase = 'Loading compiler'
   try {
@@ -70,7 +75,7 @@ async function compileFixture({id, saved, seed, assets}) {
     phase = 'Compiling'
     postMessage({phase})
     const {module, compileOutput} = await compile({
-      source: fixture(id), fileName: 'main.cpp', flags: ['-std=c++17']
+      source: fixture(id), fileName: 'main.cpp', flags: fixtureFlags()
     })
     if (!module) throw Error(compileOutput || 'No module returned')
     const ready = performance.now()
@@ -85,8 +90,8 @@ async function compileFixture({id, saved, seed, assets}) {
 
 // The blob has no relative base URL. The page supplies its absolute vendor URL.
 function workerSource() {
-  return [fixture, encodeCases, parseOutput, execute, compileFixture,
+  return [fixture, fixtureFlags, encodeCases, parseOutput, execute, compileFixture,
     oracle, arrays, shrink, freshCases, evaluate].join('\n') + '\nself.onmessage = event => compileFixture(event.data)'
 }
 
-if (typeof module !== 'undefined') module.exports = {fixture, encodeCases, parseOutput, execute}
+if (typeof module !== 'undefined') module.exports = {fixture, fixtureFlags, encodeCases, parseOutput, execute}
