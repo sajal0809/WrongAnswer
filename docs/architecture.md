@@ -21,3 +21,9 @@ Problem definitions supply validate, generate, serialize, parse, oracle, propert
 ## Release checks
 
 Serve relative paths under a static project subdirectory. Keep the lightweight demo independent of compiler availability. Measure cold transfer via network tools, warm compile/link with a monotonic clock and cases per second separately from oracle and rendering. Exercise syntax error, endless loop, output flood, allocation failure, repeated runs and interrupted download. Verify a clean subsequent control. Record observed outcomes in evidence before promotion.
+
+## Decision 3 · Editable problem library and delivery
+
+The static build packages Monaco 0.52.2 with the compiler and WASI shim. The editor hands a function to a disposable worker through structured cloning. Source is inserted into a C++ translation unit inside the worker and never interpolated into JavaScript. The page uses textContent for diagnostics and results. Each problem supplies an independent oracle, starter and control. The problem ID keys volatile drafts and saved regressions to prevent cross-problem replay.
+
+The worker accepts only selected WASI function imports and provides three memory-backed streams and no mounted directories. The linker receives --max-memory=67108864. The UI bounds submitted source and worker lifetimes. Compiler memory is not capped by this linker flag. A test probes attempted 64 MiB memory growth, and a second test checks excess output. Browser verification is required before deployment. The CI job serves the build under /WrongAnswer/ and blocks off-origin HTTP requests. Only successful main builds can publish dist/ through the GitHub Pages environment.

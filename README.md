@@ -8,19 +8,15 @@ Maximum Subarray must return the largest sum of a **nonempty** contiguous segmen
 
 The first experiment covers every array of length 1–5 over integers from −2 to 2. A bounded pass only covers that domain.
 
-## Browser plan
+## Browser workspace
 
-Use a dedicated worker to run a locally loaded C++17 compiler and WebAssembly output. Before enabling pasted solutions, verify STL support, compilation diagnostics, bounded memory and output, cancellation of infinite loops and isolation between runs. Measure cold download, warm compile time and test throughput separately. No server execution fallback without an explicit product decision.
+Choose Maximum Subarray, Zero Sum Pair, Distinct Values or Best Single Trade. Edit `int solve(const vector<int>& nums)` in Monaco and press Run tests. The initial Maximum Subarray preview is a JS simulation. Compiled results are labeled C++17 / WASM. The partial example demonstrates a patch that passes the reduced case yet fails the original. Drafts and regression inputs stay in the tab until reload.
 
-## Why verify fixes?
+The driver supplies common STL headers and a main function. Return one integer per case without printing. Use stateless functions. C++17 exceptions are disabled. For each run a disposable worker loads the self-hosted compiler, links a WASI module and executes batches with fresh memory-backed stdio. No submitted functions go to CI or to a compilation server. The native contributor tests compile only built-in examples.
 
-[ccmin](https://github.com/binxgtl/ccmin) already shrinks failing inputs. Our focus is showing when a proposed fix passes a saved regression yet still fails the wider suite.
+Limits are 32 KiB of source, a 64 MiB linker limit for candidate linear memory, 64 KiB combined output per batch, 120 seconds for setup and compilation and 5 seconds for execution. Compiler memory and browser overhead are separate. Large or pathological source can still exhaust tab resources. Run trusted solutions only. This is an experimental local developer tool.
 
-## Run the prototype
-
-Open index.html for the standalone JS demo. Select the partial fix and verify, then try the corrected control. The original and reduced failures replay first. Each run also checks 128 new seeded arrays outside the exhaustive domain. The fresh sample uses lengths 6–10, values −10 to 10 and a bias toward all-negative arrays. Reproduce a sample with `node -p "require('./engine').freshCases(123)"`, replacing 123 with the displayed seed. Reduction currently covers the exhaustive suite only.
-
-**Experimental C++17** runs built-in fixtures only. These compile with `-std=c++17 -fno-exceptions`. C++ throw and catch are unsupported. Serve the built dist/ directory over HTTP(S), select an example and press Compile & run C++17. This loads browsercc 0.1.1 and browser_wasi_shim 0.4.2 on demand from the same site. Allow a large initial download. The page stops loading/compilation after 120 seconds and execution after five seconds. Errors are surfaced separately. Browser compatibility and compiler asset delivery still need validation. The timings combine setup with compilation and execution with checking. No arbitrary code entry yet.
+Fresh cases have lengths 6–10, values −10 to 10 and a bias toward all-negative arrays. Reproduce them with `node -p "require('./engine').freshCases(123)"`, replacing 123 with the displayed seed. Reduction covers exhaustive failures. It confirms the trace in a separate batch and rejects inconsistent outputs.
 
 ## Contributor checks
 
@@ -29,11 +25,11 @@ Open index.html for the standalone JS demo. Select the partial fix and verify, t
 - The browser test uses installed Google Chrome. Build the static site and run the test with the following commands. The build replaces the generated dist/ folder.
 
 ```sh
-npm install --no-save --ignore-scripts playwright@1.56.1 browsercc@0.1.1 @bjorn3/browser_wasi_shim@0.4.2
+npm install --no-save --ignore-scripts playwright@1.56.1 monaco-editor@0.52.2 browsercc@0.1.1 @bjorn3/browser_wasi_shim@0.4.2
 node scripts/build-site.mjs
 node scripts/check-browser.mjs
 ```
 
-Publish the contents of dist/ with WebAssembly MIME support. Visitors need only a browser. GitHub Actions runs these checks on push and pull request.
+Serve dist/ over HTTP(S) with WebAssembly MIME support. Opening index.html from disk is limited to a preview. Enable GitHub Pages with GitHub Actions as the source. Successful main builds publish the tested dist/ artifact. Pull requests run checks only.
 
 See the [PRD](docs/PRD.md), [architecture](docs/architecture.md) and [Codex evidence pack](evidence/README.md).

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url))
 const files = new Set(await readdir(root, {recursive:true}))
-const types = {'.js':'text/javascript', '.mjs':'text/javascript', '.html':'text/html', '.wasm':'application/wasm'}
+const types = {'.css':'text/css', '.ttf':'font/ttf', '.js':'text/javascript', '.mjs':'text/javascript', '.html':'text/html', '.wasm':'application/wasm'}
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname
   const name = path.slice('/WrongAnswer/'.length)
@@ -36,6 +36,7 @@ try {
   await page.goto(origin + '/WrongAnswer/index.html')
   const text = id => page.locator('#' + id).innerText()
   assert.equal(await text('result'), '62 of 3,905 failed')
+  await page.locator('#monaco .monaco-editor').first().waitFor()
   await page.click('#compile')
   await page.click('#cancel')
   assert.equal(await text('result'), 'Run cancelled')
@@ -48,7 +49,7 @@ try {
     await page.locator('#cancel').waitFor({state:'hidden', timeout:135000})
     console.log(id, await text('result'), await text('replay'), await text('timing'))
     assert.equal(await text('result'), expected)
-    if (id === 'syntax') assert.match(await text('replay'), /main.cpp.*error/i)
+    if (id === 'syntax') assert.match(await text('replay'), /solution\.cpp.*error/i)
     else if (id === 'loop') assert.match(await text('replay'), /after 5 seconds/)
     else {
       assert.match(await text('version'), /WASM/)
@@ -56,6 +57,27 @@ try {
       if (id === 'fixed') assert.match(await text('replay'), /Original .*passed\nReduced .*passed/)
     }
   }
+  // Enter new source via Monaco, including a memory-growth probe.
+  await page.click('#library')
+  await page.getByRole('button', {name:/Zero Sum Pair/}).click()
+  assert.equal(await text('title'), 'Zero Sum Pair')
+  async function custom(source, expected) {
+    await page.evaluate(code => window.monaco.editor.getModels()[0].setValue(code), source)
+    await page.click('#compile')
+    await page.locator('#cancel').waitFor({state:'hidden', timeout:135000})
+    console.log(await text('result'), await text('replay'))
+    assert.equal(await text('result'), expected)
+  }
+  await custom(`int solve(const vector<int>& nums) {
+    static auto growth = __builtin_wasm_memory_grow(0, 1024);
+    if (growth != (size_t)-1) return 2;
+    for (int i = 0; i < (int)nums.size(); ++i)
+      for (int j = 0; j < i; ++j)
+        if (nums[i] + nums[j] == 0) return 1;
+    return 0;
+  }`, '0 of 3,905 failed')
+  await custom(`int solve(const vector<int>&) { cout << string(70000, 'x'); return 0; }`, 'Run failed')
+  assert.match(await text('replay'), /Output exceeded/)
 } finally {
   await browser?.close()
   server.close()

@@ -43,3 +43,9 @@ Codex changed the build to copy both dist trees into the site and the smoke test
 [Run 3](https://github.com/sajal0809/WrongAnswer/actions/runs/52580335592) on bf6dc41 reached wasm-ld in the zero fixture. The supplied log shows unresolved __cxa_allocate_exception and __cxa_throw. No candidate result was produced.
 
 Codex added -fno-exceptions to the shared C++17 fixture flags and checked that the worker includes them. Explicit C++ exception handling is outside this prototype. node --test passed 8/8. node scripts/check-native.js reproduced 62, 5 and 0 exhaustive failures and 29, 17 and 0 fresh failures with seed 123. These checks confirm native behavior only. The next Chrome run must verify WASI linking and execution.
+
+## 29 December 2026 · First passing browser run
+
+[GitHub Actions run 4](https://github.com/sajal0809/WrongAnswer/actions/runs/52580684167) on bc05c2a succeeded. Codex checked the public job summary. The workflow ran node --test, node scripts/check-native.js, node scripts/build-site.mjs and PLAYWRIGHT_CHANNEL=chrome node scripts/check-browser.mjs on Ubuntu 24.04.
+
+The Chrome assertions covered cancellation, 62 and 5 failures out of 3,905, original and reduced replay, syntax diagnostics, loop timeout and recovery with zero control failures. This supports browser compilation and execution for these built-in fixtures with exceptions disabled. The 51-second job duration includes setup and tests and is not a compiler benchmark. Other browsers, user submissions, memory limits and public deployment remain unverified. GitHub flagged the Node 20 runtime targets of checkout@v4 and setup-node@v4.

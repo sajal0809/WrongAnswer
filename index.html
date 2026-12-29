@@ -1,48 +1,58 @@
 <!doctype html>
-<html lang=en>
-<meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1">
-<title>WrongAnswer · Maximum Subarray</title>
-<style>
-*{box-sizing:border-box}body{background:#0d1015;color:#f1f3f9;font:16px/1.6 system-ui;margin:auto;padding:0 5%;max-width:1200px}
-header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #30353d;height:78px;font-size:20px;letter-spacing:-.6px}
-i{color:#ff8278;font: bold 25px monospace}small,label{font:12px monospace;letter-spacing:1px;color:#a6b4c9}
-h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.055em;margin:38px 0 0}p{color:#abb6c7;margin:6px 0 26px}
-main{display:grid;grid-template-columns:1.08fr 1fr;gap:18px}
-section{border:1px solid #303743;background:#151a22;border-radius:16px;padding:clamp(16px,3vw,30px);min-width:0}
-pre{font:14px/2 monospace;overflow:auto;color:#c8d3ea;padding:18px;background:#0d1015;border-radius:10px;margin:20px 0}
-em{color:#95caff;font-style:normal}strong{color:#f9c88a}
-button,select{cursor:pointer;font:600 15px system-ui;border:0;border-radius:8px;padding:13px}
-select{background:#283344;color:white;width:100%;margin:10px 0 16px}button{background:#78edbb;color:#0c241c;width:100%}
-button:hover{background:#a5ffdb}h2{font-size:30px;margin:12px 0;letter-spacing:-1px}
-#steps{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 24px}
-code{background:#28303e;border-radius:6px;padding:5px 9px;font-size:14px}
-code:last-child{color:#ff998c;background:#44292d}
-#diff{display:flex;gap:30px}b{display:block;font: bold 23px monospace}
-footer{padding:24px 0;color:#9eadbe;font-size:14px}
-@media(max-width:780px){main{grid-template-columns:1fr}header small{letter-spacing:0}pre{font-size:12px}}
-#compile,#cancel{background:#343361;color:#e3e2ff;margin-top:10px}#cancel{background:#612f38}button:disabled{opacity:.45;cursor:default}.note{color:#acb6ca;font-size:13px;margin-top:14px}#replay{white-space:pre-wrap;overflow-wrap:anywhere}#source{line-height:1.65;color:#bcbaff}button{transition:filter .2s}button:hover{filter:brightness(1.16)}@media(prefers-reduced-motion:no-preference){code{animation:appear .3s both}@keyframes appear{from{opacity:0;transform:translateY(8px)}}}
-</style>
-<header><span><i>≠</i> WrongAnswer</span><small>01 / ARRAY LAB</small></header>
-<h1>Maximum Subarray</h1>
-<p>Find the largest sum of a nonempty contiguous segment. Can you fix the failing case without missing another?</p>
-<main><section>
-<small>01 &nbsp; / &nbsp; C++17 FIXTURE</small>
-<pre id="source"></pre>
-<label for="choice">EXAMPLE</label>
-<select id="choice"><option value="zero">Bug · best = 0</option><option value="partial">Partial fix · best = −1</option><option value="fixed">Control · best = INT_MIN</option><option value="syntax">Probe · syntax error</option><option value="loop">Probe · infinite loop</option></select>
-<button id="run">Verify in JavaScript →</button>
-<button id="compile">Compile &amp; run C++17</button>
-<button id="cancel" hidden>Stop worker</button>
-<div class="note">Experimental · First C++ run loads a large compiler from this site. Only built-in examples are available.</div>
-</section>
-<section aria-live="polite"><small id="version"></small>
-<h2 id="result"></h2><p id="replay"></p>
-<small id="caption"></small><div id="steps"></div>
-<div id="diff"></div><p id="hint"></p><div class="note" id="fresh"></div><div class="note" id="timing"></div>
-</section></main>
-<footer>All 3,905 arrays of length 1–5 with values −2 to 2 · Plus 128 seeded arrays of length 6–10 with values −10 to 10 · Checked locally against exhaustive segment sums.</footer>
-<script src="engine.js"></script>
-<script src="compiler.js"></script>
-<script src="app.js"></script>
-</html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>WrongAnswer · Counterexample lab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="logo" viewBox="0 0 32 32"><path d="M10 5H5v22h5m12 0h5V5h-5M10 13h12m-12 6h12M20 8l-8 16"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4l13 8-13 8z" fill="currentColor"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6q0 5-8 9-8-4-8-9V6zM9 12l2 2 4-5"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v12h1"/></symbol>
+  <symbol id="dots" viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h6"/></symbol>
+</svg>
+<header><nav>
+  <div class="brand"><svg><use href="#logo"/></svg>WrongAnswer</div>
+  <button id="library"><svg><use href="#book"/></svg>Problems</button>
+  <span class="spacer"></span><span class="local"><svg><use href="#shield"/></svg>Runs locally</span>
+  <button id="help">How it works</button>
+</nav></header>
+<main>
+  <div class="eyebrow"><span id="number"></span><span class="slash">/</span><span id="category"></span></div>
+  <div class="intro"><div><h1 id="title"></h1><p id="description"></p></div>
+  <button id="compile" class="primary"><svg><use href="#play"/></svg>Run tests <kbd id="shortcut">⌘ ↵</kbd></button>
+  <button id="cancel" hidden>Stop run</button></div>
+  <div class="workspace">
+    <section>
+      <div class="bar"><b><span class="cpp">C++</span> solution.cpp</b><span class="spacer"></span>
+      <select id="choice" aria-label="Load example"></select></div>
+      <div class="editor"><div id="monaco"></div><textarea spellcheck="false" id="fallback" aria-label="C++ solution"></textarea></div>
+      <div class="bottom"><span id="editorState">C++17</span><span class="spacer"></span><button id="reset">Reset code</button></div>
+    </section>
+    <section class="report">
+      <div class="bar"><b><svg><use href="#dots"/></svg>Test results</b><span class="spacer"></span><span id="version"></span></div>
+      <div class="content" aria-live="polite">
+        <div id="badge"></div><h2 id="result"></h2><div id="meter"></div>
+        <div id="replay"></div>
+        <div id="details" hidden>
+          <div class="line"><h3>Smallest found</h3><button id="copy"><svg><use href="#copy"/></svg>Copy input</button></div>
+          <div id="sample"></div>
+          <div class="diff"><div>Expected<strong id="expected"></strong></div><div>Actual<strong id="actual"></strong></div></div>
+          <div class="line"><h3>Reduction trace</h3><button id="animate">↻ Replay</button></div>
+          <div id="steps"></div>
+        </div>
+        <p id="fresh"></p><div id="timing"></div>
+      </div>
+    </section>
+  </div>
+  <footer><span>3,905 exhaustive cases · 128 fresh cases</span><button id="limits">C++17 limits &amp; inputs ↗</button></footer>
+</main>
+<dialog id="modal"><div class="line"><h2 id="heading"></h2><button id="close" aria-label="Close dialog">✕</button></div><div id="body"></div></dialog>
+<script src="engine.js"></script><script src="problems.js"></script><script src="compiler.js"></script>
+<script src="vendor/monaco/vs/loader.js"></script><script src="app.js"></script>
+</body></html>

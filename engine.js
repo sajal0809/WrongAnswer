@@ -65,18 +65,18 @@ function freshCases(seed) {
 }
 
 // Both runners evaluate the replays before starting independent suite coverage.
-function evaluate(runBatch, saved = [], seed) {
+function evaluate(runBatch, saved = [], seed, reference = oracle, confirm = false) {
   function run(inputs) {
     const values = runBatch(inputs)
     if (values.length !== inputs.length || !values.every(Number.isSafeInteger))
       throw Error('Expected one integer per case')
     return values
   }
-  const replay = saved.length ? run(saved).map((v, i) => v === oracle(saved[i])) : []
+  const replay = saved.length ? run(saved).map((v, i) => v === reference(saved[i])) : []
   const cases = [...arrays()]
   const outputs = run(cases)
   const results = new Map(cases.map((a, i) => [String(a), outputs[i]]))
-  const fails = a => results.get(String(a)) !== oracle(a)
+  const fails = a => results.get(String(a)) !== reference(a)
   const bad = cases.filter(fails)
   const original = bad.reduce((best, a) => a.length > best.length ? a : best, [])
   const trace = bad.length ? shrink(original, fails) : []
@@ -84,8 +84,14 @@ function evaluate(runBatch, saved = [], seed) {
   if (seed !== undefined) {
     const inputs = freshCases(seed)
     const values = run(inputs)
-    const failures = inputs.filter((a, i) => values[i] !== oracle(a))
+    const failures = inputs.filter((a, i) => values[i] !== reference(a))
     fresh = {seed, total: inputs.length, failures: failures.length, first: failures[0]}
+  }
+  if (confirm && trace.length) {
+    const checks = [...trace, ...regressions(trace)]
+    const observed = run(checks)
+    if (checks.some((a,i) => observed[i] !== results.get(String(a))))
+      throw Error('Inconsistent output during reduction. Reset any state between cases.')
   }
   return {fresh, total: cases.length, failures: bad.length, replay, trace,
     actual: results.get(String(trace.at(-1)))}

@@ -13,7 +13,7 @@ test('fixture and batch protocol', () => {
 test('standalone worker contains its dependencies and reports loading failures', async () => {
   const vm = require('node:vm')
   const fs = require('node:fs')
-  const scripts = ['engine.js', 'compiler.js'].map(name => fs.readFileSync(name, 'utf8'))
+  const scripts = ['engine.js', 'problems.js', 'compiler.js'].map(name => fs.readFileSync(name, 'utf8'))
   const source = vm.runInNewContext([...scripts, 'workerSource()'].join('\n'), {})
   const messages = []
   const self = {}
