@@ -48,16 +48,50 @@ function shrink(input, fails) {
   }
 }
 
-function verify(initial, saved) {
-  let total = 0, failures = 0, original
-  const fails = a => candidate(a, initial) !== oracle(a)
-  for (const a of arrays()) {
-    total++
-    if (!fails(a)) continue
-    failures++
-    if (!original || a.length > original.length) original = a
-  }
-  return {total, failures, replay: saved ? !fails(saved) : null,
-    trace: original ? shrink(original, fails) : []}
+function regressions(trace) {
+  return trace.length ? [trace[0], trace.at(-1)] : []
 }
-if (typeof module !== 'undefined') module.exports = {verify, oracle, candidate, arrays, shrink}
+
+function freshCases(seed) {
+  let state = seed >>> 0
+  const draw = n => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    return Math.floor(state * n / 4294967296)
+  }
+  return Array.from({length: 128}, () => {
+    const negative = draw(4) === 0
+    return Array.from({length: 6 + draw(5)}, () => negative ? -1 - draw(10) : draw(21) - 10)
+  })
+}
+
+// Both runners evaluate the replays before starting independent suite coverage.
+function evaluate(runBatch, saved = [], seed) {
+  function run(inputs) {
+    const values = runBatch(inputs)
+    if (values.length !== inputs.length || !values.every(Number.isSafeInteger))
+      throw Error('Expected one integer per case')
+    return values
+  }
+  const replay = saved.length ? run(saved).map((v, i) => v === oracle(saved[i])) : []
+  const cases = [...arrays()]
+  const outputs = run(cases)
+  const results = new Map(cases.map((a, i) => [String(a), outputs[i]]))
+  const fails = a => results.get(String(a)) !== oracle(a)
+  const bad = cases.filter(fails)
+  const original = bad.reduce((best, a) => a.length > best.length ? a : best, [])
+  const trace = bad.length ? shrink(original, fails) : []
+  let fresh
+  if (seed !== undefined) {
+    const inputs = freshCases(seed)
+    const values = run(inputs)
+    const failures = inputs.filter((a, i) => values[i] !== oracle(a))
+    fresh = {seed, total: inputs.length, failures: failures.length, first: failures[0]}
+  }
+  return {fresh, total: cases.length, failures: bad.length, replay, trace,
+    actual: results.get(String(trace.at(-1)))}
+}
+
+function verify(initial, saved = [], seed) {
+  return evaluate(inputs => inputs.map(a => candidate(a, initial)), saved, seed)
+}
+if (typeof module !== 'undefined') module.exports = {verify, oracle, candidate, arrays, shrink, regressions, evaluate, freshCases}

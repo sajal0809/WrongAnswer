@@ -1,0 +1,92 @@
+// Only fixed, public examples are supported during feasibility testing.
+function fixture(id) {
+  const initial = {zero: '0', partial: '-1', fixed: 'INT_MIN', syntax: '', loop: '0'}
+  if (!Object.hasOwn(initial, id)) throw Error('Unknown fixture')
+  return `#include <algorithm>
+#include <climits>
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int solve(const vector<int>& nums) {
+    int best = ${initial[id]}, sum = 0;
+    for (int x : nums) {
+        sum = max(0, sum) + x;
+        best = max(best, sum);
+    }
+    return best;
+}
+
+int main() {
+    ${id === 'loop' ? 'volatile int flag = 1; while (flag) {}' : ''}
+    int n;
+    while (cin >> n) {
+        vector<int> nums(n);
+        for (int& x : nums) cin >> x;
+        cout << solve(nums) << '\\n';
+    }
+    return 0;
+}`
+}
+
+function encodeCases(inputs) {
+  return inputs.map(a => a.length + ' ' + a.join(' ') + '\n').join('')
+}
+
+function parseOutput(text) {
+  if (!text.trim()) return []
+  return text.trim().split(/\s+/).map(token => {
+    if (!/^[+-]?\d+$/.test(token)) throw Error('Invalid integer output')
+    return Number(token)
+  })
+}
+
+function execute(module, runtime, inputs) {
+  const {WASI, File, OpenFile, ConsoleStdout} = runtime
+  const stdin = new TextEncoder().encode(encodeCases(inputs))
+  let bytes = 0, out = '', err = ''
+  const capture = append => new ConsoleStdout(data => {
+    bytes += data.byteLength
+    if (bytes > 65536) throw Error('Output exceeded 64 KiB')
+    append(new TextDecoder().decode(data))
+  })
+  const wasi = new WASI(['solution'], [], [
+    new OpenFile(new File(stdin)), capture(s => out += s), capture(s => err += s)
+  ])
+  const instance = new WebAssembly.Instance(module, {wasi_snapshot_preview1: wasi.wasiImport})
+  const status = wasi.start(instance)
+  if (status) throw Error('Exit ' + status + ' ' + err.slice(0, 512))
+  return parseOutput(out)
+}
+
+async function compileFixture({id, saved, seed}) {
+  let phase = 'Loading compiler'
+  try {
+    const start = performance.now()
+    const [{compile}, runtime] = await Promise.all([
+      import('https://unpkg.com/browsercc@0.1.1/index.js'),
+      import('https://unpkg.com/@bjorn3/browser_wasi_shim@0.4.2/dist/index.js')
+    ])
+    phase = 'Compiling'
+    postMessage({phase})
+    const {module, compileOutput} = await compile({
+      source: fixture(id), fileName: 'main.cpp', flags: ['-std=c++17']
+    })
+    if (!module) throw Error(compileOutput || 'No module returned')
+    const ready = performance.now()
+    phase = 'Executing'
+    postMessage({phase})
+    const result = evaluate(inputs => execute(module, runtime, inputs), saved, seed)
+    postMessage({result, setupMs: Math.round(ready - start), checkMs: Math.round(performance.now() - ready)})
+  } catch (error) {
+    postMessage({error: phase + ' failed · ' + String(error.message || error).slice(0, 2048)})
+  }
+}
+
+// A blob lets the standalone demo start a worker even from file://.
+function workerSource() {
+  return [fixture, encodeCases, parseOutput, execute, compileFixture,
+    oracle, arrays, shrink, freshCases, evaluate].join('\n') + '\nself.onmessage = event => compileFixture(event.data)'
+}
+
+if (typeof module !== 'undefined') module.exports = {fixture, encodeCases, parseOutput, execute}

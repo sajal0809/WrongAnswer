@@ -21,56 +21,28 @@ code:last-child{color:#ff998c;background:#44292d}
 #diff{display:flex;gap:30px}b{display:block;font: bold 23px monospace}
 footer{padding:24px 0;color:#9eadbe;font-size:14px}
 @media(max-width:780px){main{grid-template-columns:1fr}header small{letter-spacing:0}pre{font-size:12px}}
+#compile,#cancel{background:#343361;color:#e3e2ff;margin-top:10px}#cancel{background:#612f38}button:disabled{opacity:.45;cursor:default}.note{color:#acb6ca;font-size:13px;margin-top:14px}#replay{white-space:pre-wrap;overflow-wrap:anywhere}#source{line-height:1.65;color:#bcbaff}button{transition:filter .2s}button:hover{filter:brightness(1.16)}@media(prefers-reduced-motion:no-preference){code{animation:appear .3s both}@keyframes appear{from{opacity:0;transform:translateY(8px)}}}
 </style>
 <header><span><i>≠</i> WrongAnswer</span><small>01 / ARRAY LAB</small></header>
 <h1>Maximum Subarray</h1>
 <p>Find the largest sum of a nonempty contiguous segment. Can you fix the failing case without missing another?</p>
 <main><section>
-<small>01 &nbsp; / &nbsp; C++17 LOGIC PREVIEW</small>
-<pre><em>int</em> best = <strong id="init">0</strong>, sum = 0;
-<em>for</em> (int x : nums) {
-    sum = max(0, sum) + x;
-    best = max(best, sum);
-}
-<em>return</em> best;</pre>
-<label for="choice">INITIAL VALUE OF BEST</label>
-<select id="choice"><option value="0">0</option><option value="-1">−1</option><option value="-2147483648">INT_MIN</option></select>
-<button id="run">Verify fix →</button>
+<small>01 &nbsp; / &nbsp; C++17 FIXTURE</small>
+<pre id="source"></pre>
+<label for="choice">EXAMPLE</label>
+<select id="choice"><option value="zero">Bug · best = 0</option><option value="partial">Partial fix · best = −1</option><option value="fixed">Control · best = INT_MIN</option><option value="syntax">Probe · syntax error</option><option value="loop">Probe · infinite loop</option></select>
+<button id="run">Verify in JavaScript →</button>
+<button id="compile">Compile &amp; run C++17</button>
+<button id="cancel" hidden>Stop worker</button>
+<div class="note">Experimental · First C++ run loads a large compiler from UNPKG. Only built-in examples are available.</div>
 </section>
 <section aria-live="polite"><small id="version"></small>
 <h2 id="result"></h2><p id="replay"></p>
 <small id="caption"></small><div id="steps"></div>
-<div id="diff"></div><p id="hint"></p>
+<div id="diff"></div><p id="hint"></p><div class="note" id="fresh"></div><div class="note" id="timing"></div>
 </section></main>
-<footer>Local JavaScript simulation · All arrays of length 1–5 with values −2 to 2 · No source code is uploaded.</footer>
+<footer>All 3,905 arrays of length 1–5 with values −2 to 2 · Plus 128 seeded arrays of length 6–10 with values −10 to 10 · Checked locally against exhaustive segment sums.</footer>
 <script src="engine.js"></script>
-<script>
-const el = id => document.getElementById(id)
-let saved
-function render() {
-  const value = Number(el('choice').value)
-  const {total, failures, trace, replay} = verify(value, saved)
-  const label = el('choice').selectedOptions[0].text
-  el('version').textContent = '02  /  RESULTS FOR BEST = ' + label
-  el('result').textContent = failures + ' of ' + total.toLocaleString('en-US') + ' failed'
-  el('result').style.color = failures ? '#ff9487' : '#78edbb'
-  el('replay').textContent = saved ? 'Previous input [' + saved + '] ' + (replay ? 'passed.' : 'still fails.') : 'Compared against every possible nonempty segment.'
-  el('steps').replaceChildren()
-  el('diff').replaceChildren()
-  el('caption').textContent = failures ? 'REDUCTION TRACE' : 'BOUNDED CHECK COMPLETE'
-  for (const a of trace) {
-    const item = document.createElement('code')
-    item.textContent = '[' + a + ']'
-    el('steps').append(item)
-  }
-  if (failures) {
-    saved = trace.at(-1)
-    el('diff').innerHTML = '<div>Expected<b>'+oracle(saved)+'</b></div><div>Actual<b>'+candidate(saved,value)+'</b></div>'
-  }
-  el('hint').textContent = !failures ? 'All tested arrays passed. Larger inputs remain untested.' : replay ? 'The saved case passed, but a different negative array still breaks the fix.' : 'The starting value can beat every valid sum. Try a smaller initial value.'
-}
-el('choice').onchange = () => el('init').textContent = el('choice').selectedOptions[0].text.replace('−','-')
-el('run').onclick = render
-render()
-</script>
+<script src="compiler.js"></script>
+<script src="app.js"></script>
 </html>
