@@ -13,7 +13,7 @@ const server = createServer(async (req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 let browser
 try {
-  browser = await chromium.launch()
+  browser = await chromium.launch({channel: process.env.PLAYWRIGHT_CHANNEL})
   const page = await browser.newPage()
   page.on('pageerror', error => console.error(error.message))
   await page.goto('http://127.0.0.1:' + server.address().port + '/index.html')

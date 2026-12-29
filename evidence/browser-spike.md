@@ -25,3 +25,9 @@ The first trace goes from five −2 values to [−1]. The partial repair still f
 - Browser policy rejected local file navigation. The planned node scripts/check-browser.mjs test and GitHub workflow remain unexecuted. Verify asset imports, STL, diagnostics, stop, loop termination and recovery before claiming feasibility. Check memory controls separately. No browser benchmark recorded.
 - The worker uses fixed examples only. Fresh failures are reported separately and are not yet shrunk. The seed is visible, with reproduction available through the engine.
 - git add docs evidence failed because the workspace denied creation of .git/index.lock. Changes remain in the working tree. There is no published site or verified remote commit from this run.
+
+## Follow-up · First public CI run
+
+[Run 1](https://github.com/sajal0809/WrongAnswer/actions/runs/52577680869) confirms the push of ff1a4a8 to main. Node tests, native C++ checks and npm installation passed. The command `npx playwright install --with-deps chromium` failed before the browser test. Detailed logs required sign-in, so the underlying install error is unknown.
+
+Codex changed the workflow to launch Chrome on the [Ubuntu 24.04 runner](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md) via PLAYWRIGHT_CHANNEL=chrome. Local runs still default to Playwright Chromium. The replacement needs a new CI run. Browser version and compatibility remain unverified.
