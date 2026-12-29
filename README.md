@@ -15,3 +15,9 @@ Use a dedicated worker to run a locally loaded C++17 compiler and WebAssembly ou
 ## Why verify fixes?
 
 [ccmin](https://github.com/binxgtl/ccmin) already shrinks failing inputs. Our focus is showing when a proposed fix passes a saved regression yet still fails the wider suite.
+
+## Run the prototype
+
+Open index.html directly in a browser. Try −1, click Verify fix, then repeat with INT_MIN. The preview mirrors a fixed JavaScript implementation. Arbitrary C++ compilation remains pending.
+
+Run tests with Node 22 using `node --test`.
