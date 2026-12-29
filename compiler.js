@@ -115,7 +115,7 @@ async function compileFixture({id, saved, seed, assets, source, problem = "max"}
 // The blob has no relative base URL. The page supplies its absolute vendor URL.
 function workerSource() {
   return [submission, browserFlags, fixture, fixtureFlags, encodeCases, parseOutput, execute, compileFixture,
-    oracle, arrays, shrink, freshCases, evaluate].join('\n') + '\nconst problems = {' +
+    oracle, arrays, shrink, regressions, freshCases, evaluate].join('\n') + '\nconst problems = {' +
     Object.entries(problems).map(([id,p]) => id + ':{oracle:' + p.oracle + '}').join(',') +
     '}\nself.onmessage = event => compileFixture(event.data)'
 }

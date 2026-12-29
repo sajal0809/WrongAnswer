@@ -16,16 +16,19 @@ test('standalone preview loads and a problem switch submits the edited function 
     close() { this.open = false }
   }
   const nodes = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m => [m[1],new Element()]))
-  let job
+  let job, vs
+  const loader = () => {}
+  loader.config = options => { vs = options.paths.vs }
   const context = vm.createContext({
     document:{getElementById:id=>nodes[id], createElement:()=>new Element(),
       baseURI:'https://example.org/WrongAnswer/', addEventListener() {}},
-    Option:Element, window:{}, navigator:{platform:'Mac'}, location:{protocol:'https:'},
+    Option:Element, window:{require:loader}, navigator:{platform:'Mac'}, location:{protocol:'https:'},
     URL, Blob, TextEncoder, crypto, setTimeout:()=>1, clearTimeout(){},
     Worker:class {postMessage(data){job=data} terminate(){}}
   })
   for (const file of ['engine.js','problems.js','compiler.js','app.js'])
     vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file})
+  assert.equal(vs, 'https://example.org/WrongAnswer/vendor/monaco/vs')
   assert.equal(nodes.result.textContent,'62 of 3,905 failed')
   assert.equal(nodes.version.textContent,'JS PREVIEW')
   nodes.library.onclick()

@@ -9,10 +9,12 @@ import assert from 'node:assert/strict'
 const root = fileURLToPath(new URL('../dist/', import.meta.url))
 const files = new Set(await readdir(root, {recursive:true}))
 const types = {'.css':'text/css', '.ttf':'font/ttf', '.js':'text/javascript', '.mjs':'text/javascript', '.html':'text/html', '.wasm':'application/wasm'}
+const missingMonaco = new Set()
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname
   const name = path.slice('/WrongAnswer/'.length)
   if (!path.startsWith('/WrongAnswer/') || !files.has(name)) {
+    if (path.includes('/vendor/monaco/')) missingMonaco.add(path)
     console.error('Missing asset', path)
     return res.writeHead(404).end()
   }
@@ -78,6 +80,7 @@ try {
   }`, '0 of 3,905 failed')
   await custom(`int solve(const vector<int>&) { cout << string(70000, 'x'); return 0; }`, 'Run failed')
   assert.match(await text('replay'), /Output exceeded/)
+  assert.deepEqual([...missingMonaco], [], 'Monaco assets must resolve under /WrongAnswer/')
 } finally {
   await browser?.close()
   server.close()

@@ -190,7 +190,10 @@ if (!navigator.platform.includes('Mac')) el('shortcut').textContent = 'Ctrl ↵'
 changeProblem('max')
 render(verify(0, [], 123))
 if (window.require?.config) {
-  window.require.config({paths:{vs:'vendor/monaco/vs'}})
+  // Monaco also resolves these URLs inside workers without a document base.
+  const baseUrl = new URL('./vendor/monaco/', document.baseURI).href
+  window.MonacoEnvironment = {baseUrl}
+  window.require.config({paths:{vs:baseUrl + 'vs'}})
   window.require(['vs/editor/editor.main'], () => {
     monaco.editor.defineTheme('charcoal', {base:'vs-dark',inherit:true,
       rules:[{token:'keyword',foreground:'B6AAFF'},{token:'number',foreground:'FF958A'}],

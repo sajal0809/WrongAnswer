@@ -10,11 +10,29 @@ test('fixture and batch protocol', () => {
   assert.throws(() => parseOutput('1.5'))
 })
 
-test('standalone worker contains its dependencies and reports loading failures', async () => {
+function buildWorker() {
   const vm = require('node:vm')
   const fs = require('node:fs')
   const scripts = ['engine.js', 'problems.js', 'compiler.js'].map(name => fs.readFileSync(name, 'utf8'))
-  const source = vm.runInNewContext([...scripts, 'workerSource()'].join('\n'), {})
+  return vm.runInNewContext([...scripts, 'workerSource()'].join('\n'), {})
+}
+
+test('isolated worker confirms reductions and replays both cases on a fix', () => {
+  const vm = require('node:vm')
+  const context = {self:{}, candidate:require('./engine').candidate}
+  vm.runInNewContext(buildWorker(), context)
+  const check = (initial, saved) => context.evaluate(
+    inputs => inputs.map(a => context.candidate(a, initial)), saved, 123, context.oracle, true)
+  const first = check(0, [])
+  assert.equal(first.failures, 62)
+  const saved = context.regressions(first.trace)
+  assert.deepEqual(Array.from(check(-1, saved).replay), [false, true])
+  assert.deepEqual(Array.from(check(-2147483648, saved).replay), [true, true])
+})
+
+test('standalone worker reports loading failures', async () => {
+  const vm = require('node:vm')
+  const source = buildWorker()
   const messages = []
   const self = {}
   // No import callback in this VM. The worker must explicitly surface that error.
