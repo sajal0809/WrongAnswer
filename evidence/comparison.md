@@ -43,3 +43,7 @@ All 19 tests passed with `node --test`, including simulated file reads, oversize
 The driver calls solve(nums). The import dialog supplied a wrapper for a Solution class, but direct editor replacement skipped it. Both entry paths now use the same adapter before dispatch, including the reference tab. A direct run leaves the visible source unchanged. Ambiguous class methods require explicit selection in Paste code.
 
 After building with `node scripts/build-site.mjs`, pasting a demo Kadane class directly into Monaco and pressing Run tests passed 3,905 exhaustive cases and 128 fresh cases (seed 683410406), with zero reversal violations. The deployed 4429d48 version separately passed the same sample through the Paste code dialog (seed 894295322). Only the local build was tested for direct class submission. The 19 Node tests passed, including direct class dispatch and reference adaptation. The CI browser script now checks direct Monaco replacement as well.
+
+## Success message
+
+The success badge now reads “All test cases passed ✓” in green. Comparison mode also explains that the programs agreed on the tested inputs. The simulated UI checks cover success, a failing preview and a fresh failure despite a clean main suite. All 19 tests passed with `node --test` and the static build succeeded. The browser smoke test now checks the exact badge after compiling a corrected class.

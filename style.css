@@ -64,6 +64,8 @@ option{background:#20242b}
 .content{padding:21px 24px;flex:1;display:flex;flex-direction:column;min-width:0}
 #badge{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:1.3px;color:var(--purple);display:flex;align-items:center;gap:7px}
 #badge:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+#badge.good{font-size:14px;text-transform:none;letter-spacing:0}
+#badge.good:before{display:none}
 #badge.bad,#actual{color:var(--red)}
 #badge.good,#expected{color:var(--green)}
 h2{font-size:clamp(24px,2.2vw,31px);letter-spacing:-1px;line-height:1.3;margin:5px 0 12px}

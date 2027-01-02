@@ -490,13 +490,14 @@ function render(result, timing) {
     (i ? 'Reduced' : 'Original')+' ['+prior[i]+'] · '+(pass?'passed':'failed')).join('\n')
   const suffix = custom() ? ' mismatches' : ' failed'
   const verdict = failed ? (failures || fresh.failures || previous.failures ? (custom()?'Mismatch':'Wrong answer') :
-    property.failures || previous.violations ? 'Property violation' : 'Regression failed') : custom() ? 'Programs agree on tested inputs' : 'Tested cases passed'
+    property.failures || previous.violations ? 'Property violation' : 'Regression failed') : 'All test cases passed ✓'
   status(failures+' of '+total.toLocaleString('en-US')+suffix,message,verdict,timing?'C++17 / WASM':'JS PREVIEW')
   el('badge').className = failed ? 'bad' : 'good'
   el('meter').hidden = false
   el('meter').style.setProperty('--pass',100*(total-failures)/total+'%')
   groupResults(groups)
   const more = []
+  if (custom() && !failed) more.push('Both programs agree on the tested inputs.')
   if (previous.total) more.push('Prior cases · '+previous.failures+' of '+previous.total+' still differ')
   if (previous.checks) more.push('Prior properties · '+previous.violations+' of '+previous.checks+' still violated')
   if (property.total) more.push(labelsByRule[property.name]+' · '+property.failures+' of '+property.total+' violated')

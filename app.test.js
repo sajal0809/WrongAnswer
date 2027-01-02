@@ -18,7 +18,7 @@ test('standalone preview loads and a problem switch submits the edited function 
   }
   const nodes = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m => [m[1],new Element()]))
   assert.equal(Object.keys(nodes).length, Array.from(html.matchAll(/id="([^"]+)"/g)).length)
-  let job, vs, tick
+  let job, vs, tick, runner
   const loader = () => {}
   loader.config = options => { vs = options.paths.vs }
   const context = vm.createContext({
@@ -27,13 +27,15 @@ test('standalone preview loads and a problem switch submits the edited function 
     Option:Element, window:{require:loader}, navigator:{platform:'Mac'}, location:{protocol:'https:'},
     setInterval:fn=>{tick=fn;return 1}, clearInterval:()=>{tick=null},
     URL, Blob, TextEncoder, crypto, setTimeout:()=>1, clearTimeout(){},
-    Worker:class {postMessage(data){job=data} terminate(){}}
+    Worker:class {postMessage(data){job=data;runner=this} terminate(){}}
   })
   for (const file of ['engine.js','problems.js','compiler.js','app.js'])
     vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file})
   assert.equal(vs, 'https://example.org/WrongAnswer/vendor/monaco/vs')
   assert.equal(nodes.result.textContent,'62 of 3,905 failed')
   assert.equal(nodes.version.textContent,'JS PREVIEW')
+  assert.equal(nodes.badge.className,'bad')
+  assert.doesNotMatch(nodes.badge.textContent,/✓/)
   assert.equal(nodes.expected.textContent,-1)
   nodes.animate.onclick()
   assert.equal(nodes.sample.children.length,5)
@@ -113,5 +115,14 @@ test('standalone preview loads and a problem switch submits the edited function 
   nodes.fallback.oninput()
   nodes.compile.onclick()
   assert.match(job.referenceSource,/Solution\{\}.maxSubArray/)
+  const result = require('./engine').verify(-Infinity,[],123)
+  const finish = result => runner.onmessage({data:{result,measurements:{},setupMs:1,checkMs:1}})
+  finish(result)
+  assert.equal(nodes.badge.textContent,'All test cases passed ✓')
+  assert.equal(nodes.badge.className,'good')
+  nodes.compile.onclick()
+  finish({...result,fresh:{...result.fresh,failures:1}})
+  assert.equal(nodes.badge.className,'bad')
+  assert.doesNotMatch(nodes.badge.textContent,/✓/)
   assert.equal(job.source,original)
 })
