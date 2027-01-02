@@ -33,3 +33,7 @@ node scripts/check-browser.mjs
 Serve dist/ over HTTP(S) with WebAssembly MIME support. Opening index.html from disk is limited to a preview. Enable GitHub Pages with GitHub Actions as the source. Successful main builds publish the tested dist/ artifact. Pull requests run checks only.
 
 See the [PRD](docs/PRD.md), [architecture](docs/architecture.md) and [Codex evidence pack](evidence/README.md).
+
+## Exploring a result
+
+Play the reduction or use the slider and arrow controls. Each step shows its own input, expected value and recorded output. Copy input uses the current step and includes the array length. Case explorer groups exhaustive failures by input length. Choose a group to page through the failing inputs. History keeps up to 20 completed C++ summaries in memory for this tab. It excludes the preview and source text. Focus mode expands the editor until you run, toggle it off or press Escape.

@@ -56,3 +56,20 @@ test('fresh samples are reproducible and outside exhaustive coverage', () => {
   assert.ok(result.fresh.failures > 0)
   assert.equal(verify(-2147483648, [], 123).fresh.failures, 0)
 })
+
+test('explorer groups and step values reflect candidate outputs', () => {
+  for (const initial of [0,-1,-2147483648]) {
+    const result = verify(initial, [], 123)
+    assert.equal(result.groups.length, 5)
+    assert.equal(result.groups.flatMap(g => g.failures).length, result.failures)
+    for (const group of result.groups) {
+      assert.equal(group.total, 5 ** group.length)
+      for (const {input, actual} of group.failures) {
+        assert.equal(input.length, group.length)
+        assert.equal(actual, candidate(input,initial))
+        assert.notEqual(actual, oracle(input))
+      }
+    }
+    assert.deepEqual(result.traceOutputs, result.trace.map(a => candidate(a,initial)))
+  }
+})

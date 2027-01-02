@@ -16,13 +16,15 @@ test('standalone preview loads and a problem switch submits the edited function 
     close() { this.open = false }
   }
   const nodes = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m => [m[1],new Element()]))
-  let job, vs
+  assert.equal(Object.keys(nodes).length, Array.from(html.matchAll(/id="([^"]+)"/g)).length)
+  let job, vs, tick
   const loader = () => {}
   loader.config = options => { vs = options.paths.vs }
   const context = vm.createContext({
     document:{getElementById:id=>nodes[id], createElement:()=>new Element(),
       baseURI:'https://example.org/WrongAnswer/', addEventListener() {}},
     Option:Element, window:{require:loader}, navigator:{platform:'Mac'}, location:{protocol:'https:'},
+    setInterval:fn=>{tick=fn;return 1}, clearInterval:()=>{tick=null},
     URL, Blob, TextEncoder, crypto, setTimeout:()=>1, clearTimeout(){},
     Worker:class {postMessage(data){job=data} terminate(){}}
   })
@@ -31,6 +33,28 @@ test('standalone preview loads and a problem switch submits the edited function 
   assert.equal(vs, 'https://example.org/WrongAnswer/vendor/monaco/vs')
   assert.equal(nodes.result.textContent,'62 of 3,905 failed')
   assert.equal(nodes.version.textContent,'JS PREVIEW')
+  assert.equal(nodes.expected.textContent,-1)
+  nodes.animate.onclick()
+  assert.equal(nodes.sample.children.length,5)
+  tick()
+  assert.equal(nodes.sample.children.length,4)
+  nodes.next.onclick()
+  assert.equal(tick,null)
+  assert.equal(nodes.sample.children.length,3)
+  nodes.prev.onclick()
+  assert.equal(nodes.sample.children.length,4)
+  nodes.steps.value = '5'
+  nodes.steps.oninput()
+  assert.equal(nodes.sample.children.length,1)
+  assert.equal(nodes.actual.textContent,0)
+  nodes.groups.children[4].onclick()
+  assert.match(nodes.body.children[0].textContent,/32 of 3125/)
+  nodes.body.children.at(-1).children[1].onclick()
+  assert.match(nodes.body.children[1].textContent,/Expected/)
+  nodes.close.onclick()
+  nodes.expand.onclick()
+  assert.equal(nodes.codePanel.className,'focus')
+  nodes.expand.onclick()
   nodes.library.onclick()
   nodes.body.children[1].onclick()
   assert.equal(nodes.title.textContent,'Zero Sum Pair')

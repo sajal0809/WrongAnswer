@@ -9,50 +9,92 @@
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
-  <symbol id="logo" viewBox="0 0 32 32"><path d="M10 5H5v22h5m12 0h5V5h-5M10 13h12m-12 6h12M20 8l-8 16"/></symbol>
+  <symbol id="logo" viewBox="0 0 32 32"><path d="M10 4H4v24h6M22 4h6v24h-6M11 11l10 10m0-10L11 21"/></symbol>
   <symbol id="play" viewBox="0 0 24 24"><path d="M6 4l13 8-13 8z" fill="currentColor"/></symbol>
   <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6q0 5-8 9-8-4-8-9V6zM9 12l2 2 4-5"/></symbol>
   <symbol id="book" viewBox="0 0 24 24"><path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14"/></symbol>
-  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v12h1"/></symbol>
+  <symbol id="copyIcon" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v12h1"/></symbol>
   <symbol id="dots" viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h6"/></symbol>
+  <symbol id="historyIcon" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v6l3 2"/></symbol>
+  <symbol id="helpIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3l-1 1v1m0 3h.01"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="nextIcon" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M5 20v-6m7 6V4m7 16V9"/></symbol>
+  <symbol id="expandIcon" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
 </svg>
 <header><nav>
   <div class="brand"><svg><use href="#logo"/></svg>WrongAnswer</div>
   <button id="library"><svg><use href="#book"/></svg>Problems</button>
-  <span class="spacer"></span><span class="local"><svg><use href="#shield"/></svg>Runs locally</span>
-  <button id="help">How it works</button>
+  <button id="history"><svg><use href="#historyIcon"/></svg>History</button>
+  <span class="spacer"></span>
+  <span class="local"><i></i>Runs locally</span>
+  <button id="help" aria-label="How it works" title="How it works"><svg><use href="#helpIcon"/></svg></button>
 </nav></header>
 <main>
-  <div class="eyebrow"><span id="number"></span><span class="slash">/</span><span id="category"></span></div>
-  <div class="intro"><div><h1 id="title"></h1><p id="description"></p></div>
-  <button id="compile" class="primary"><svg><use href="#play"/></svg>Run tests <kbd id="shortcut">⌘ ↵</kbd></button>
-  <button id="cancel" hidden>Stop run</button></div>
+  <div class="intro">
+    <div class="introText">
+      <div class="eyebrow"><span id="number"></span><span class="slash">/</span><span id="category"></span></div>
+      <h1 id="title"></h1><p id="description"></p>
+    </div>
+    <svg class="landscape" viewBox="0 0 330 145" aria-hidden="true">
+      <defs>
+        <pattern id="mesh" width="44" height="22" patternUnits="userSpaceOnUse"><path d="M0 11L22 0l22 11-22 11Z" fill="none" stroke="#65d6b4" stroke-opacity=".18"/></pattern>
+        <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".3" stop-color="white"/><stop offset=".75" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+        <mask id="edges"><rect width="330" height="145" fill="url(#fade)"/></mask>
+        <g id="block" stroke="#0c1818" stroke-width="1.25" stroke-linejoin="round"><path fill="currentColor" d="M0 0l20-10 20 10v18L20 28 0 18Z"/><path fill="#051417" fill-opacity=".29" d="M0 0l20 10v18L0 18Z"/><path fill="#071317" fill-opacity=".54" d="M20 10L40 0v18L20 28Z"/></g>
+      </defs>
+      <rect y="7" width="330" height="132" mask="url(#edges)" fill="url(#mesh)"/>
+      <g color="#3eab90"><use href="#block" x="90" y="77"/><use href="#block" x="112" y="66"/><use href="#block" x="134" y="55"/><use href="#block" x="156" y="44"/><use href="#block" x="178" y="55"/><use href="#block" x="200" y="66"/><use href="#block" x="222" y="77"/></g>
+      <g color="#5ce4b1"><use href="#block" x="112" y="88"/><use href="#block" x="134" y="77"/><use href="#block" x="156" y="66"/><use href="#block" x="178" y="77"/><use href="#block" x="200" y="88"/><use href="#block" x="134" y="99"/><use href="#block" x="178" y="99"/></g>
+      <g color="#89f9cf"><use href="#block" x="134" y="57"/><use href="#block" x="156" y="46"/><use href="#block" x="178" y="57"/><use href="#block" x="156" y="68"/></g>
+      <g class="floating" color="#ff857c"><use href="#block" x="156" y="23"/></g>
+      <path d="M176 104v-15" stroke="#ff9487" stroke-dasharray="2 3"/>
+    </svg>
+    <button id="compile" class="primary"><svg><use href="#play"/></svg>Run tests <kbd id="shortcut">⌘ ↵</kbd></button>
+    <button id="cancel" hidden>■ &nbsp; Stop run</button>
+  </div>
   <div class="workspace">
-    <section>
-      <div class="bar"><b><span class="cpp">C++</span> solution.cpp</b><span class="spacer"></span>
-      <select id="choice" aria-label="Load example"></select></div>
-      <div class="editor"><div id="monaco"></div><textarea spellcheck="false" id="fallback" aria-label="C++ solution"></textarea></div>
-      <div class="bottom"><span id="editorState">C++17</span><span class="spacer"></span><button id="reset">Reset code</button></div>
-    </section>
+    <div class="left">
+      <section id="codePanel">
+        <div class="bar"><b><span class="cpp">C++</span> solution.cpp</b><span class="spacer"></span>
+          <select id="choice" aria-label="Load example"></select>
+          <button class="icon" id="expand" title="Toggle focus mode" aria-label="Toggle focus mode"><svg><use href="#expandIcon"/></svg></button>
+        </div>
+        <div class="editor"><div id="monaco"></div><textarea spellcheck="false" id="fallback" aria-label="C++ solution"></textarea></div>
+        <div class="bottom"><span id="editorState">C++17</span><button id="focusRun">▶ Run tests</button><span class="spacer"></span><button id="reset"><svg><use href="#historyIcon"/></svg>Reset code</button></div>
+      </section>
+      <section class="suite">
+        <div class="line"><b><svg><use href="#bars"/></svg>Case explorer</b><span id="groupHint">Failures by array length</span></div>
+        <div id="groups"></div>
+      </section>
+    </div>
     <section class="report">
       <div class="bar"><b><svg><use href="#dots"/></svg>Test results</b><span class="spacer"></span><span id="version"></span></div>
-      <div class="content" aria-live="polite">
-        <div id="badge"></div><h2 id="result"></h2><div id="meter"></div>
+      <div class="content">
+        <div role="status"><div id="badge"></div><h2 id="result"></h2><div id="meter"></div></div>
         <div id="replay"></div>
         <div id="details" hidden>
-          <div class="line"><h3>Smallest found</h3><button id="copy"><svg><use href="#copy"/></svg>Copy input</button></div>
-          <div id="sample"></div>
-          <div class="diff"><div>Expected<strong id="expected"></strong></div><div>Actual<strong id="actual"></strong></div></div>
-          <div class="line"><h3>Reduction trace</h3><button id="animate">↻ Replay</button></div>
-          <div id="steps"></div>
+          <div class="line"><h3 id="stepTitle">Smallest found</h3><button id="copy"><svg><use href="#copyIcon"/></svg>Copy input</button></div>
+          <div class="stage">
+            <div id="sample"></div>
+            <div class="diff"><div>Expected<strong id="expected"></strong></div><div>Actual<strong id="actual"></strong></div></div>
+          </div>
+          <div class="line"><h3>Reduction trace</h3><span id="stepCount"></span></div>
+          <div class="player">
+            <button id="animate" aria-label="Play or pause reduction">▶ Play</button>
+            <button class="icon" id="prev" aria-label="Previous step"><svg><use href="#back"/></svg></button>
+            <input type="range" min="0" max="5" id="steps" aria-label="Reduction step">
+            <button class="icon" id="next" aria-label="Next step"><svg><use href="#nextIcon"/></svg></button>
+          </div>
+          <div id="stepNote"></div>
         </div>
-        <p id="fresh"></p><div id="timing"></div>
+        <div id="summary"><p id="fresh"></p><div id="timing"></div></div>
       </div>
     </section>
   </div>
-  <footer><span>3,905 exhaustive cases · 128 fresh cases</span><button id="limits">C++17 limits &amp; inputs ↗</button></footer>
+  <footer><span><svg><use href="#shield"/></svg>Code stays in this tab</span><button id="limits">C++17 limits &amp; inputs ↗</button></footer>
 </main>
-<dialog id="modal"><div class="line"><h2 id="heading"></h2><button id="close" aria-label="Close dialog">✕</button></div><div id="body"></div></dialog>
+<dialog id="modal" aria-labelledby="heading"><div class="line"><h2 id="heading"></h2><button id="close" aria-label="Close dialog">✕</button></div><div id="body"></div></dialog>
 <script src="engine.js"></script><script src="problems.js"></script><script src="compiler.js"></script>
 <script src="vendor/monaco/vs/loader.js"></script><script src="app.js"></script>
 </body></html>

@@ -78,6 +78,9 @@ function evaluate(runBatch, saved = [], seed, reference = oracle, confirm = fals
   const results = new Map(cases.map((a, i) => [String(a), outputs[i]]))
   const fails = a => results.get(String(a)) !== reference(a)
   const bad = cases.filter(fails)
+  const groups = Array.from({length:5}, (_,i) => ({length:i+1, total:0, failures:[]}))
+  for (const a of cases) groups[a.length-1].total++
+  for (const a of bad) groups[a.length-1].failures.push({input:a, actual:results.get(String(a))})
   const original = bad.reduce((best, a) => a.length > best.length ? a : best, [])
   const trace = bad.length ? shrink(original, fails) : []
   let fresh
@@ -93,7 +96,7 @@ function evaluate(runBatch, saved = [], seed, reference = oracle, confirm = fals
     if (checks.some((a,i) => observed[i] !== results.get(String(a))))
       throw Error('Inconsistent output during reduction. Reset any state between cases.')
   }
-  return {fresh, total: cases.length, failures: bad.length, replay, trace,
+  return {groups, traceOutputs:trace.map(a => results.get(String(a))), fresh, total: cases.length, failures: bad.length, replay, trace,
     actual: results.get(String(trace.at(-1)))}
 }
 

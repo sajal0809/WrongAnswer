@@ -39,7 +39,15 @@ try {
   const text = id => page.locator('#' + id).innerText()
   assert.equal(await text('result'), '62 of 3,905 failed')
   await page.locator('#monaco .monaco-editor').first().waitFor()
-  await page.click('#compile')
+  await page.click('#prev')
+  assert.equal(await text('expected'), '-2')
+  await page.click('#next')
+  assert.equal(await text('expected'), '-1')
+  await page.click('#groups button:last-child')
+  assert.match(await text('body'), /32 of 3125/)
+  await page.click('#close')
+  await page.click('#expand')
+  await page.click('#focusRun')
   await page.click('#cancel')
   assert.equal(await text('result'), 'Run cancelled')
   for (const [id, expected] of [
@@ -59,6 +67,12 @@ try {
       if (id === 'fixed') assert.match(await text('replay'), /Original .*passed\nReduced .*passed/)
     }
   }
+  await page.click('#history')
+  assert.match(await text('body'), /Corrected example/)
+  await page.click('#close')
+  await page.setViewportSize({width:390, height:844})
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+  await page.setViewportSize({width:1280, height:800})
   // Enter new source via Monaco, including a memory-growth probe.
   await page.click('#library')
   await page.getByRole('button', {name:/Zero Sum Pair/}).click()
