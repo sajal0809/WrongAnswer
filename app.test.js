@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const vm = require('node:vm')
 
-test('standalone preview loads and a problem switch submits the edited function locally', () => {
+test('standalone preview loads and a problem switch submits the edited function locally', async () => {
   const html = fs.readFileSync('index.html','utf8')
   class Element {
     style = {setProperty() {}}
@@ -12,6 +12,7 @@ test('standalone preview loads and a problem switch submits the edited function 
     append(child) { this.children.push(child) }
     replaceChildren(...children) { this.children = children }
     querySelector() { return this.children.at(-1) }
+    focus() {}
     showModal() { this.open = true }
     close() { this.open = false }
   }
@@ -67,4 +68,37 @@ test('standalone preview loads and a problem switch submits the edited function 
   assert.equal(job.saved.length,0)
   nodes.cancel.onclick()
   assert.equal(nodes.result.textContent,'Run cancelled')
+  const original = nodes.fallback.value
+  nodes.pasteCode.onclick()
+  nodes.incoming.value = 'int main(){}'
+  nodes.incoming.oninput()
+  nodes.checkCode.onclick()
+  assert.match(nodes.importError.textContent,/Remove main/)
+  assert.equal(nodes.fallback.value,original)
+  nodes.cppFile.files = [{size:32769}]
+  await nodes.cppFile.onchange()
+  assert.match(nodes.importError.textContent,/32 KiB/)
+  nodes.cppFile.files = [{size:80,text:async()=> 'class Solution { public: int pairSum(vector<int>& a){return 0;} };'}]
+  await nodes.cppFile.onchange()
+  assert.equal(nodes.method.value,'pairSum')
+  nodes.checkCode.onclick()
+  assert.match(job.source,/Solution\{\}.pairSum/)
+  nodes.cancel.onclick()
+  nodes.pasteCode.onclick()
+  nodes.incoming.value = job.source
+  nodes.incoming.oninput()
+  nodes.applyCode.onclick()
+  assert.equal(nodes.fallback.value,job.source)
+  nodes.customMode.onclick()
+  nodes.pasteCode.onclick()
+  nodes.incoming.value = original
+  nodes.incoming.oninput()
+  nodes.applyCode.onclick()
+  nodes.referenceTab.onclick()
+  nodes.pasteCode.onclick()
+  nodes.incoming.value = 'int solve(vector<int> a){return 2;}'
+  nodes.incoming.oninput()
+  nodes.checkCode.onclick()
+  assert.equal(job.source,original)
+  assert.match(job.referenceSource,/return 2;/)
 })

@@ -67,6 +67,7 @@
       <section id="codePanel">
         <div id="tabs" hidden><button id="solutionTab">01 · Optimized</button><button id="referenceTab">02 · Brute force</button></div>
         <div class="bar"><b><span class="cpp">C++</span><span id="filename">solution.cpp</span></b><span class="spacer"></span>
+          <button id="pasteCode">Paste code</button>
           <select id="choice" aria-label="Load example"></select>
           <button class="icon" id="expand" title="Toggle focus mode" aria-label="Toggle focus mode"><svg><use href="#expandIcon"/></svg></button>
         </div>
@@ -106,6 +107,23 @@
   </div>
   <footer><span><svg><use href="#shield"/></svg>Code stays in this tab</span><button id="limits">C++17 limits &amp; inputs ↗</button></footer>
 </main>
+<dialog id="importer" aria-labelledby="importTitle">
+  <div class="line"><h2 id="importTitle">Paste code</h2><button id="dismissImport" aria-label="Close code import">✕</button></div>
+  <p id="destination"></p>
+  <p>Return one integer per array. Paste a <code>solve</code> function or a <code>class Solution</code> with one public array method. Leave out <code>main()</code> and printing.</p>
+  <div class="importTools">
+    <button id="chooseFile">Open .cpp file</button>
+    <input type="file" accept=".cpp,.cc,.cxx,.txt" hidden id="cppFile">
+    <button id="template">Insert template</button>
+  </div>
+  <textarea id="incoming" spellcheck="false" aria-label="Your C++ code" placeholder="int solve(const vector&lt;int&gt;&amp; nums) {&#10;    // Your logic here&#10;}"></textarea>
+  <label id="methodRow" hidden>Solution method name
+    <input id="method" placeholder="maxSubArray" autocomplete="off" spellcheck="false">
+  </label>
+  <small>32 KiB maximum · Local only · Applying replaces the active editor</small>
+  <div id="importError" role="alert"></div>
+  <div class="line"><button id="applyCode">Load in editor</button><button class="primary" id="checkCode">Paste &amp; run</button></div>
+</dialog>
 <dialog id="settings" aria-labelledby="configTitle">
   <form id="settingsForm">
     <div class="line"><h2 id="configTitle">Test settings</h2><button type="button" id="dismiss" aria-label="Close settings">✕</button></div>

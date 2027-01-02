@@ -29,3 +29,11 @@ The first run reported 90.20 MiB transferred, 538.8 ms of resource requests, 18.
 - `node scripts/check-native.js` checked all ten C++ starter/control pairs against JavaScript oracles with seed 123. All starters failed and all controls passed replay, main, fresh and configured properties. Maximum Subarray had 62, 5 and 0 main failures for the original, partial patch and correction.
 - The separate Playwright Chrome launch failed locally before page load. The in-app browser ran actual WebAssembly. The expanded CI smoke script still needs a hosted run. The public site was not updated during these measurements.
 - The build now versions first-party script and style URLs to address stale assets. Recheck controls on the deployed revision. The runner accepts trusted array functions only. The reduction budget does not establish global minimality.
+
+## Follow-up · Adding personal code
+
+The editable Monaco buffer was difficult to discover. Codex added a Paste code dialog for built-in problems and both comparison tabs, local file reading, and an editable adapter for single-array Solution methods. The previous release at 765517f passed GitHub Actions run 53272726230. That run predates this dialog.
+
+Local in-app browser checks after running `node scripts/build-site.mjs` and serving dist over HTTP used a demo Maximum Subarray class. The zero-initialized method failed 62 of 3,905 main inputs. The INT_MIN correction passed both regressions, all main inputs and 128 additional inputs. Two pasted array sum functions agreed on 5,000 main and 128 additional inputs. A narrow preview revealed off-screen actions. The revised dialog kept both actions visible and compiled the failing demo again.
+
+All 19 tests passed with `node --test`, including simulated file reads, oversized file rejection, adapter reuse and independent tab drafts. A real file chooser test was added to the browser smoke script for CI. Only pasted text was exercised interactively. Method detection is a convenience heuristic and users can specify the name manually.

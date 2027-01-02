@@ -10,6 +10,8 @@ The first experiment covers every array of length 1–5 over integers from −2 
 
 ## Browser workspace
 
+Choose a problem and click **Paste code**. Paste a C++17 solve function or open a local .cpp file, then choose **Load in editor** or **Paste & run**. For a LeetCode-style class Solution, check the detected public method name. The editor adds a visible solve wrapper that calls the method with a copy of the array. Only one vector of integers and one integer result are supported. Leave out main and use standard C++ headers. Applying replaces the current draft. Code stays in the tab.
+
 Choose **Compare C++** to test your own array problem.
 
 1. Paste one C++17 function into **Optimized** and another into **Brute force**. Both use `int solve(const vector<int>& nums)`. The starter pair demonstrates Maximum Subarray. Full programs with their own main, arbitrary input formats and multiple outputs are outside this interface.

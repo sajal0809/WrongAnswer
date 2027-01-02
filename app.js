@@ -171,6 +171,85 @@ function dirty() {
   el('choice').querySelector('[value=custom]').disabled = false
   status('Ready to test', 'Run your solution against the reference implementation.')
 }
+// Keep incoming text separate until the user explicitly replaces this draft.
+let readVersion = 0
+function stripComments(text) {
+  return text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'')
+}
+function inspectIncoming() {
+  readVersion++
+  el('importError').textContent = ''
+  const text = el('incoming').value
+  const plain = stripComments(text)
+  el('methodRow').hidden = !/\b(?:class|struct)\s+Solution\b/.test(plain) ||
+    /}\s*;\s*int\s+solve\s*\(/.test(plain)
+  const methods = [...text.matchAll(/\b(?:int|bool|long long)\s+(\w+)\s*\(\s*(?:const\s+)?(?:std::)?vector\s*<\s*int\s*>/g)]
+  el('method').value = methods.length === 1 ? methods[0][1] : ''
+}
+el('pasteCode').onclick = () => {
+  pause()
+  el('destination').textContent = selected().title + ' · ' +
+    (custom() ? (side ? 'Brute force' : 'Optimized') : 'My solution')
+  el('incoming').value = ''
+  inspectIncoming()
+  el('importer').showModal()
+  el('incoming').focus()
+}
+el('dismissImport').onclick = () => el('importer').close()
+el('importer').onclose = () => {
+  readVersion++
+  el('incoming').value = el('cppFile').value = ''
+}
+el('incoming').oninput = inspectIncoming
+el('template').onclick = () => {
+  if (el('incoming').value && !window.confirm('Replace the pasted text with a template?')) return
+  el('incoming').value = 'int solve(const vector<int>& nums) {\n    // Your logic here\n    return 0;\n}'
+  inspectIncoming()
+  el('incoming').focus()
+}
+el('chooseFile').onclick = () => el('cppFile').click()
+el('cppFile').onchange = async () => {
+  const file = el('cppFile').files[0]
+  if (!file) return
+  el('cppFile').value = ''
+  const version = ++readVersion
+  try {
+    if (file.size > 32768) throw Error('Source exceeds 32 KiB')
+    const text = await file.text()
+    if (version !== readVersion || !el('importer').open) return
+    el('incoming').value = text
+    inspectIncoming()
+  } catch (error) {
+    if (version === readVersion) el('importError').textContent = error.message
+  }
+}
+function applyIncoming(check) {
+  let text = el('incoming').value
+  try {
+    submission(text)
+    const plain = stripComments(text)
+    if (/\bmain\s*\(/.test(plain)) throw Error('Remove main(). WrongAnswer supplies the test driver.')
+    if (!/\bsolve\s*\(/.test(plain) && el('methodRow').hidden)
+      throw Error('Use int solve(const vector<int>& nums) or paste a class Solution.')
+    if (!el('methodRow').hidden) {
+      const name = el('method').value.trim()
+      if (!/^[A-Za-z_]\w*$/.test(name)) throw Error('Enter a method name, for example maxSubArray.')
+      text += '\n\nint solve(vector<int> nums) {\n    return Solution{}.' + name + '(nums);\n}'
+      submission(text)
+    }
+  } catch (error) {
+    el('importError').textContent = error.message
+    return
+  }
+  el('importer').close()
+  setSource(text)
+  dirty()
+  if (check) run()
+  else editor?.focus()
+}
+el('applyCode').onclick = () => applyIncoming(false)
+el('checkCode').onclick = () => applyIncoming(true)
+
 function changeProblem(key) {
   problem = key
   el('title').textContent = selected().title
@@ -428,7 +507,7 @@ function render(result, timing) {
     'Example simulation · Run tests to compile C++17.'
 }
 function lock(active) {
-  for (const id of ['library','customMode','configure','solutionTab','referenceTab','rerun','choice','reset','fallback','expand','focusRun']) el(id).disabled = active
+  for (const id of ['pasteCode','library','customMode','configure','solutionTab','referenceTab','rerun','choice','reset','fallback','expand','focusRun']) el(id).disabled = active
   el('compile').hidden = active
   el('cancel').hidden = !active
   editor?.updateOptions({readOnly:active})
@@ -445,7 +524,7 @@ function deadline(ms) {
   timer = setTimeout(() => stop('Time limit reached', 'Worker stopped after ' + ms/1000 + ' seconds.'), ms)
 }
 function run() {
-  if (worker || el('modal').open || el('settings').open) return
+  if (worker || el('importer').open || el('modal').open || el('settings').open) return
   focusMode(false)
   if (location.protocol === 'file:') return status('Open the hosted site', 'C++ compilation needs the built site served over HTTP or HTTPS.')
   const code = custom() ? pair[0] : source()
@@ -509,7 +588,7 @@ el('limits').onclick = () => show('Inputs & limits',
   'Default built-in suite: all 3,905 arrays of length 1–5 over −2 to 2, plus 128 fresh arrays of length 6–10 over −10 to 10. Use Test settings for different bounds. Both suites support reduction.',
   'Experimental local runner · 32 KiB source, 64 MiB candidate memory, 64 KiB output per batch. Compilation gets 120 seconds and the full execution phase gets 5 seconds. The compiler itself can use more memory. Only run code you trust.')
 el('help').onclick = () => show('How it works',
-  '1. Choose a problem, edit the C++ function or select an example. Your code stays in this tab. Switch back to My solution to recover edits.',
+  '1. Choose a problem and click Paste code to import your solution. In Compare C++, load each tab separately. Your code stays in this tab. Switch back to My solution to recover edits.',
   '2. Run tests. A worker compiles to WebAssembly. A separate reference calculation checks each answer. The initial preview uses JavaScript.',
   '3. Drag the reduction slider to inspect a failure or select an array length in Case explorer. After edits, the original and reduced inputs run first. Passing the suite only covers the tested cases.')
 el('reset').onclick = () => {

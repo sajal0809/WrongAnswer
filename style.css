@@ -146,3 +146,22 @@ body:has(#codePanel.focus) .tools{visibility:hidden}
 #groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(84px,100%),1fr));max-height:270px;overflow:auto}
 #groups button{min-width:0}
 @media(max-width:580px){#groups{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}}
+
+#pasteCode,.importTools button{font-size:13px;color:var(--green);background:#17312a;border:1px solid #305549;padding:7px 10px;white-space:nowrap}
+#pasteCode:hover,.importTools button:hover{border-color:var(--green)}
+#importer{width:min(640px,94%);font-size:14px}
+#importer #destination{color:var(--green);font-weight:600}
+#importer code{color:#c7bcff}
+.importTools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#importer textarea,#method{width:100%;color:#f0eeff;background:#0e1015;border:1px solid #383e49;border-radius:8px;font:14px/1.6 var(--mono);padding:12px}
+#importer textarea{height:clamp(135px,31vh,350px);resize:vertical;white-space:pre;tab-size:4}
+#methodRow{display:block;margin:10px 0}
+#method{padding:6px;margin-top:4px}
+#importer small{display:block;color:var(--muted);margin:9px 0 14px;line-height:1.5}
+#importError{color:var(--red);margin-bottom:12px}
+#codePanel{container-type:inline-size}
+@container(max-width:490px){#filename{display:none}#codePanel .bar{padding-inline:10px;gap:5px}#choice{min-width:0;flex:1}#codePanel .bar .spacer{display:none}}
+@media(max-width:480px){#importer{padding:16px}#checkCode{font-size:13px}}
+#importer .line:last-child{position:sticky;bottom:-1px;background:var(--panel);padding:10px 0 4px;border-top:1px solid var(--line)}
+#importer #applyCode{color:#ddd9ff;padding:9px 4px;font-size:13px}
+@media(max-width:400px){#importer{padding:12px;width:96%}#importer p{margin:7px 0;font-size:13px}#importer textarea{height:22vh}#checkCode{padding:10px}#importer .line{gap:4px}}

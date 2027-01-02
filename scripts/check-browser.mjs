@@ -140,6 +140,14 @@ try {
   await page.click('#history')
   await page.getByRole('button',{name:'Clear all'}).click()
   assert.match(await text('body'),/No completed/)
+  await page.click('#close')
+  await page.click('#customMode')
+  await page.click('#pasteCode')
+  await page.setInputFiles('#cppFile', {name:'example.cpp',mimeType:'text/plain',
+    buffer:Buffer.from('class Solution { public: int maxSubArray(vector<int>& a){int s=0,b=INT_MIN;for(int x:a){s=max(s,0)+x;b=max(s,b);}return b;} };')})
+  await page.waitForFunction(()=>document.getElementById('method').value==='maxSubArray')
+  await compare('#checkCode','0 of 3,905 failed')
+  assert.equal(await page.inputValue('#choice'),'custom')
   assert.deepEqual(errors,[])
   assert.deepEqual([...missingMonaco], [], 'Monaco assets must resolve under /WrongAnswer/')
 } finally {
