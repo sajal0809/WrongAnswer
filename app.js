@@ -176,15 +176,47 @@ let readVersion = 0
 function stripComments(text) {
   return text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'')
 }
+function entryPoint(text) {
+  const plain = stripComments(text)
+  const solution = /\b(?:class|struct)\s+Solution\b[^;{]*\{/.exec(plain)
+  // Only consider functions outside Solution when looking for a driver entry point.
+  let outside = plain, body = plain
+  if (solution) {
+    const start = solution.index + solution[0].length
+    let end = start, depth = 1
+    while (end < plain.length && depth) {
+      if (plain[end] === '{') depth++
+      if (plain[end] === '}') depth--
+      end++
+    }
+    body = plain.slice(start,end)
+    outside = plain.slice(0,solution.index) + plain.slice(end)
+  }
+  const methods = [...body.matchAll(/\b(?:int|bool|long long)\s+(\w+)\s*\(\s*(?:const\s+)?(?:std::)?vector\s*<\s*int\s*>\s*(?:const\s*)?&?\s*\w*\s*\)/g)]
+  return {hasMain:/\bmain\s*\(/.test(outside), hasSolve:/\bsolve\s*\(/.test(outside),
+    isClass:!!solution, name:methods.length===1 ? methods[0][1] : ''}
+}
+function prepareCode(text, chosen, file='solution.cpp') {
+  submission(text,file)
+  const entry = entryPoint(text)
+  if (entry.hasMain) throw Error('Remove main(). WrongAnswer supplies the test driver.')
+  if (entry.hasSolve) return text
+  const name = chosen ?? entry.name
+  if (!/^[A-Za-z_]\w*$/.test(name)) {
+    if (entry.isClass) throw Error(file + ' · Use Paste code and enter the Solution method name, for example maxSubArray.')
+    throw Error(file + ' · Provide int solve(const vector<int>& nums) or a Solution method taking one integer array.')
+  }
+  const call = (entry.isClass ? 'Solution{}.' : '') + name
+  const wrapped = text + '\n\nint solve(vector<int> nums) {\n    return ' + call + '(nums);\n}'
+  submission(wrapped,file)
+  return wrapped
+}
 function inspectIncoming() {
   readVersion++
   el('importError').textContent = ''
-  const text = el('incoming').value
-  const plain = stripComments(text)
-  el('methodRow').hidden = !/\b(?:class|struct)\s+Solution\b/.test(plain) ||
-    /}\s*;\s*int\s+solve\s*\(/.test(plain)
-  const methods = [...text.matchAll(/\b(?:int|bool|long long)\s+(\w+)\s*\(\s*(?:const\s+)?(?:std::)?vector\s*<\s*int\s*>/g)]
-  el('method').value = methods.length === 1 ? methods[0][1] : ''
+  const entry = entryPoint(el('incoming').value)
+  el('methodRow').hidden = !entry.isClass || entry.hasSolve
+  el('method').value = entry.name
 }
 el('pasteCode').onclick = () => {
   pause()
@@ -226,17 +258,7 @@ el('cppFile').onchange = async () => {
 function applyIncoming(check) {
   let text = el('incoming').value
   try {
-    submission(text)
-    const plain = stripComments(text)
-    if (/\bmain\s*\(/.test(plain)) throw Error('Remove main(). WrongAnswer supplies the test driver.')
-    if (!/\bsolve\s*\(/.test(plain) && el('methodRow').hidden)
-      throw Error('Use int solve(const vector<int>& nums) or paste a class Solution.')
-    if (!el('methodRow').hidden) {
-      const name = el('method').value.trim()
-      if (!/^[A-Za-z_]\w*$/.test(name)) throw Error('Enter a method name, for example maxSubArray.')
-      text += '\n\nint solve(vector<int> nums) {\n    return Solution{}.' + name + '(nums);\n}'
-      submission(text)
-    }
+    text = prepareCode(text, el('methodRow').hidden ? undefined : el('method').value.trim())
   } catch (error) {
     el('importError').textContent = error.message
     return
@@ -527,10 +549,9 @@ function run() {
   if (worker || el('importer').open || el('modal').open || el('settings').open) return
   focusMode(false)
   if (location.protocol === 'file:') return status('Open the hosted site', 'C++ compilation needs the built site served over HTTP or HTTPS.')
-  const code = custom() ? pair[0] : source()
   try {
-    submission(code)
-    if (custom()) submission(pair[1],'reference.cpp')
+    const code = prepareCode(custom() ? pair[0] : source())
+    const referenceSource = custom() ? prepareCode(pair[1],undefined,'reference.cpp') : undefined
     const url = URL.createObjectURL(new Blob([workerSource()], {type:'text/javascript'}))
     try { worker = new Worker(url) } finally { URL.revokeObjectURL(url) }
     const current = worker
@@ -553,7 +574,7 @@ function run() {
     }
     const key = keyFor()
     const memory = memories.get(key)
-    current.postMessage({source:code, referenceSource:custom()?pair[1]:undefined,
+    current.postMessage({source:code, referenceSource,
       problem, saved:saved.get(key) || [], seed:setup().seed ?? seed(),
       options:{...setup(),previous:memory?.previous || [],previousProperties:memory?.previousProperties || [],replayMode:memory?.mode || 'compare'},
       assets:new URL('./vendor/',document.baseURI).href})

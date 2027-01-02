@@ -89,6 +89,13 @@ test('standalone preview loads and a problem switch submits the edited function 
   nodes.incoming.oninput()
   nodes.applyCode.onclick()
   assert.equal(nodes.fallback.value,job.source)
+  const raw = 'class Solution { public: int maxSubArray(vector<int>& nums){return nums[0];} };'
+  nodes.fallback.value = raw
+  nodes.fallback.oninput()
+  nodes.compile.onclick()
+  assert.match(job.source,/return Solution\{\}.maxSubArray\(nums\)/)
+  assert.equal(nodes.fallback.value,raw)
+  nodes.cancel.onclick()
   nodes.customMode.onclick()
   nodes.pasteCode.onclick()
   nodes.incoming.value = original
@@ -101,4 +108,10 @@ test('standalone preview loads and a problem switch submits the edited function 
   nodes.checkCode.onclick()
   assert.equal(job.source,original)
   assert.match(job.referenceSource,/return 2;/)
+  nodes.cancel.onclick()
+  nodes.fallback.value = raw
+  nodes.fallback.oninput()
+  nodes.compile.onclick()
+  assert.match(job.referenceSource,/Solution\{\}.maxSubArray/)
+  assert.equal(job.source,original)
 })

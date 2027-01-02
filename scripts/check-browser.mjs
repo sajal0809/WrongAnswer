@@ -148,6 +148,8 @@ try {
   await page.waitForFunction(()=>document.getElementById('method').value==='maxSubArray')
   await compare('#checkCode','0 of 3,905 failed')
   assert.equal(await page.inputValue('#choice'),'custom')
+  await custom('class Solution { public: int maxSubArray(vector<int>& nums) { int sum=0, maxi=INT_MIN; for(int x:nums){sum+=x; maxi=max(maxi,sum); if(sum<0) sum=0;} return maxi;} };','0 of 3,905 failed')
+  assert.doesNotMatch(await editor(),/int solve/)
   assert.deepEqual(errors,[])
   assert.deepEqual([...missingMonaco], [], 'Monaco assets must resolve under /WrongAnswer/')
 } finally {

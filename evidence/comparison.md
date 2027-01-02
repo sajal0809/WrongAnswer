@@ -37,3 +37,9 @@ The editable Monaco buffer was difficult to discover. Codex added a Paste code d
 Local in-app browser checks after running `node scripts/build-site.mjs` and serving dist over HTTP used a demo Maximum Subarray class. The zero-initialized method failed 62 of 3,905 main inputs. The INT_MIN correction passed both regressions, all main inputs and 128 additional inputs. Two pasted array sum functions agreed on 5,000 main and 128 additional inputs. A narrow preview revealed off-screen actions. The revised dialog kept both actions visible and compiled the failing demo again.
 
 All 19 tests passed with `node --test`, including simulated file reads, oversized file rejection, adapter reuse and independent tab drafts. A real file chooser test was added to the browser smoke script for CI. Only pasted text was exercised interactively. Method detection is a convenience heuristic and users can specify the name manually.
+
+## Regression · Direct Monaco paste
+
+The driver calls solve(nums). The import dialog supplied a wrapper for a Solution class, but direct editor replacement skipped it. Both entry paths now use the same adapter before dispatch, including the reference tab. A direct run leaves the visible source unchanged. Ambiguous class methods require explicit selection in Paste code.
+
+After building with `node scripts/build-site.mjs`, pasting a demo Kadane class directly into Monaco and pressing Run tests passed 3,905 exhaustive cases and 128 fresh cases (seed 683410406), with zero reversal violations. The deployed 4429d48 version separately passed the same sample through the Paste code dialog (seed 894295322). Only the local build was tested for direct class submission. The 19 Node tests passed, including direct class dispatch and reference adaptation. The CI browser script now checks direct Monaco replacement as well.
