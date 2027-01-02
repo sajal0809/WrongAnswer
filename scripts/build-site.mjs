@@ -1,4 +1,5 @@
-import {access, cp, mkdir, mkdtemp, readdir, rename, rm} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+import {readFile, writeFile, access, cp, mkdir, mkdtemp, readdir, rename, rm} from 'node:fs/promises'
 import {join, resolve} from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 
@@ -7,6 +8,13 @@ export async function buildSite(root) {
   try {
     for (const name of ['index.html', 'style.css', 'problems.js', 'engine.js', 'app.js', 'compiler.js'])
       await cp(join(root, name), join(stage, name))
+    const index = join(stage, 'index.html')
+    let html = await readFile(index, 'utf8')
+    for (const file of ['style.css','problems.js','engine.js','app.js','compiler.js']) {
+      const version = createHash('sha256').update(await readFile(join(stage,file))).digest('hex').slice(0,12)
+      html = html.replace('="'+file+'"','="'+file+'?v='+version+'"')
+    }
+    await writeFile(index, html)
     for (const name of ['browsercc', '@bjorn3/browser_wasi_shim']) {
       const source = join(root, 'node_modules', name, 'dist')
       await access(join(source, 'index.js'))

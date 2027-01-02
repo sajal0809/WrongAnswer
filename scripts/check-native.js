@@ -15,7 +15,7 @@ try {
     const result = evaluate(inputs => parseOutput(execFileSync(bin, [], {
       input: encodeCases(inputs), encoding:'utf8', timeout:5000
     })), saved, 123)
-    console.log(id, result)
+    console.log(id, result.failures, result.fresh.failures)
     assert.equal(result.failures, count)
     saved = regressions(result.trace)
   }
@@ -27,14 +27,14 @@ try {
       })
       const result = evaluate(inputs => parseOutput(execFileSync(bin, [], {
         input:encodeCases(inputs), encoding:'utf8', timeout:5000
-      })), savedCases, 123, problem.oracle, true)
+      })), savedCases, 123, problem.oracle, true, {property:problem.property})
       console.log(key, fixed ? 'control' : 'starter', result.failures, result.fresh.failures)
       if (!fixed) {
         assert.ok(result.failures > 0)
         savedCases = regressions(result.trace)
       } else {
         assert.deepEqual(result.replay, [true, true])
-        assert.equal(result.failures + result.fresh.failures, 0)
+        assert.equal(result.failures + result.fresh.failures + result.property.failures, 0)
       }
     }
   }

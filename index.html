@@ -25,6 +25,7 @@
 <header><nav>
   <div class="brand"><svg><use href="#logo"/></svg>WrongAnswer</div>
   <button id="library"><svg><use href="#book"/></svg>Problems</button>
+  <button id="customMode">Compare C++</button>
   <button id="history"><svg><use href="#historyIcon"/></svg>History</button>
   <span class="spacer"></span>
   <span class="local"><i></i>Runs locally</span>
@@ -53,10 +54,19 @@
     <button id="compile" class="primary"><svg><use href="#play"/></svg>Run tests <kbd id="shortcut">⌘ ↵</kbd></button>
     <button id="cancel" hidden>■ &nbsp; Stop run</button>
   </div>
+  <div class="tools">
+    <button id="statement"><svg><use href="#book"/></svg>Problem details</button>
+    <button id="configure">Test settings</button>
+    <span id="configSummary"></span>
+    <span class="spacer"></span>
+    <button id="rerun" hidden>↻ Verify fix</button>
+    <button id="bench"><svg><use href="#bars"/></svg>Benchmarks</button>
+  </div>
   <div class="workspace">
     <div class="left">
       <section id="codePanel">
-        <div class="bar"><b><span class="cpp">C++</span> solution.cpp</b><span class="spacer"></span>
+        <div id="tabs" hidden><button id="solutionTab">01 · Optimized</button><button id="referenceTab">02 · Brute force</button></div>
+        <div class="bar"><b><span class="cpp">C++</span><span id="filename">solution.cpp</span></b><span class="spacer"></span>
           <select id="choice" aria-label="Load example"></select>
           <button class="icon" id="expand" title="Toggle focus mode" aria-label="Toggle focus mode"><svg><use href="#expandIcon"/></svg></button>
         </div>
@@ -73,11 +83,13 @@
       <div class="content">
         <div role="status"><div id="badge"></div><h2 id="result"></h2><div id="meter"></div></div>
         <div id="replay"></div>
+        <div id="properties"></div>
         <div id="details" hidden>
+          <div id="witnessTabs"></div>
           <div class="line"><h3 id="stepTitle">Smallest found</h3><button id="copy"><svg><use href="#copyIcon"/></svg>Copy input</button></div>
           <div class="stage">
             <div id="sample"></div>
-            <div class="diff"><div>Expected<strong id="expected"></strong></div><div>Actual<strong id="actual"></strong></div></div>
+            <div class="diff"><div><span id="expectedLabel">Expected</span><strong id="expected"></strong></div><div><span id="actualLabel">Actual</span><strong id="actual"></strong></div></div>
           </div>
           <div class="line"><h3>Reduction trace</h3><span id="stepCount"></span></div>
           <div class="player">
@@ -94,6 +106,31 @@
   </div>
   <footer><span><svg><use href="#shield"/></svg>Code stays in this tab</span><button id="limits">C++17 limits &amp; inputs ↗</button></footer>
 </main>
+<dialog id="settings" aria-labelledby="configTitle">
+  <form id="settingsForm">
+    <div class="line"><h2 id="configTitle">Test settings</h2><button type="button" id="dismiss" aria-label="Close settings">✕</button></div>
+    <label><input type="checkbox" id="sampled"> Use custom array bounds</label>
+    <fieldset id="bounds">
+      <label>Min length<input id="minN" type="number" required min="1" max="32"></label>
+      <label>Max length<input id="maxN" type="number" required min="1" max="32"></label>
+      <label>Min value<input id="low" type="number" required min="-10000" max="10000"></label>
+      <label>Max value<input id="high" type="number" required min="-10000" max="10000"></label>
+      <label><input type="checkbox" id="unique"> Distinct values</label>
+      <label><input type="checkbox" id="sorted"> Sorted ascending</label>
+      <label>Samples<input id="count" type="number" required min="1" max="10000"></label>
+    </fieldset>
+    <label>Seed · blank for random<input id="seed" placeholder="Random each run" type="number" min="0" max="4294967295"></label>
+    <label>Property of the optimized solution<select id="property">
+      <option value="none">No additional check</option>
+      <option value="reverse">Reversing preserves the answer</option>
+      <option value="sort">Sorting preserves the answer</option>
+      <option value="nonnegative">Answer is nonnegative</option>
+    </select></label>
+    <p>Only choose properties required by your problem. Each run also tests 128 additional samples. A fixed seed repeats both sets.</p>
+    <div id="issue" role="alert"></div>
+    <div class="line"><button type="button" id="defaults">Defaults</button><button class="primary" type="submit">Apply settings</button></div>
+  </form>
+</dialog>
 <dialog id="modal" aria-labelledby="heading"><div class="line"><h2 id="heading"></h2><button id="close" aria-label="Close dialog">✕</button></div><div id="body"></div></dialog>
 <script src="engine.js"></script><script src="problems.js"></script><script src="compiler.js"></script>
 <script src="vendor/monaco/vs/loader.js"></script><script src="app.js"></script>

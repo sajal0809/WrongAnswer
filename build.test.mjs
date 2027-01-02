@@ -14,6 +14,7 @@ test('static build preserves toolchain paths and rejects missing package entries
     await writeFile(path, name)
   }
   for (const file of ['index.html', 'style.css', 'problems.js', 'engine.js', 'app.js', 'compiler.js']) await put(file)
+  await writeFile(join(root,'index.html'), '<script src="app.js"></script><link href="style.css">')
   const compiler = 'node_modules/browsercc/dist/'
   const wasi = 'node_modules/@bjorn3/browser_wasi_shim/dist/'
   await put('node_modules/monaco-editor/min/vs/loader.js')
@@ -22,6 +23,13 @@ test('static build preserves toolchain paths and rejects missing package entries
   await assert.rejects(buildSite(root), {code:'ENOENT'})
   await put(wasi + 'index.js')
   await buildSite(root)
+  const index = () => readFile(join(root,'dist/index.html'),'utf8')
+  const before = await index()
+  assert.match(before,/app.js[?]v=[0-9a-f]{12}/)
+  assert.match(before,/style.css[?]v=[0-9a-f]{12}/)
+  await writeFile(join(root,'app.js'),'updated')
+  await buildSite(root)
+  assert.notEqual(await index(), before)
   const get = name => readFile(join(root, 'dist/vendor', name), 'utf8')
   assert.equal(await get('monaco/vs/loader.js'), 'node_modules/monaco-editor/min/vs/loader.js')
   assert.equal(await get('browsercc/clang.wasm'), compiler + 'clang.wasm')

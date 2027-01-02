@@ -7,9 +7,129 @@ const seed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 const runs = []
 let playback, position = 0, outputs = []
 let editor, worker, timer, problem = 'max', currentTrace = [], updating = false
-const selected = () => problems[problem]
+const selected = () => custom() ? customInfo : problems[problem]
 const list = ['zero','partial','fixed','syntax','loop']
 const labels = ['Buggy example','Partial fix','Corrected example','Syntax error','Infinite loop']
+
+const custom = () => problem === 'custom'
+const base = {minN:1,maxN:12,low:-20,high:20,count:5000,sorted:false,unique:false}
+const labelsByRule = {reverse:'Reversal',sort:'Sort invariance',nonnegative:'Nonnegative',none:'Off'}
+const defaults = key => ({bounds:key==='custom' ? {...base} : null, seed:null,
+  property:problems[key]?.property || 'none'})
+const setups = new Map(), memories = new Map()
+const setup = () => setups.get(problem) || defaults(problem)
+const keyFor = () => JSON.stringify([problem,setup().bounds,setup().property])
+const customInfo = {title:'Compare C++ solutions', tag:'Differential testing',
+  description:'Paste two solve functions. Find a small input where their answers differ.'}
+const initialReference = `int solve(const vector<int>& nums) {
+    int best = INT_MIN;
+    for (int i = 0; i < (int)nums.size(); ++i) {
+        int sum = 0;
+        for (int j = i; j < (int)nums.size(); ++j) {
+            sum += nums[j];
+            best = max(best, sum);
+        }
+    }
+    return best;
+}`
+const pair = [starter(problems.max), initialReference]
+let side = 0, activeWitness, lastMetrics, currentResult
+const storageKey = 'wronganswer.history.v2'
+let persist = false
+try {
+  const entries = JSON.parse(localStorage.getItem(storageKey))
+  if (Array.isArray(entries)) {
+    persist = true
+    for (const item of entries.slice(0,20)) {
+      if (!item || !Object.hasOwn(labelsByRule,item.setup?.property) ||
+          !(item.problem==='custom'||Object.hasOwn(problems,item.problem)) ||
+          typeof item.summary !== 'string' || !Array.isArray(item.saved) || item.saved.length>2 ||
+          !item.saved.every(a=>validInput(a,{minN:1,maxN:32,low:-10000,high:10000}))) continue
+      if (item.setup.bounds) validateBounds(item.setup.bounds)
+      runs.push(item)
+    }
+  }
+} catch { persist = false }
+
+function writeHistory() {
+  try {
+    if (persist) localStorage.setItem(storageKey,JSON.stringify(runs))
+    else localStorage.removeItem(storageKey)
+    return true
+  } catch {
+    persist = false
+    return false
+  }
+}
+function refreshConfig() {
+  const {bounds,property,seed} = setup()
+  el('configSummary').textContent = (bounds ?
+    bounds.count.toLocaleString('en-US') + ' samples · n ' + bounds.minN + '–' + bounds.maxN +
+    ' · [' + bounds.low + ', ' + bounds.high + ']' + (bounds.sorted ? ' sorted' : '') + (bounds.unique ? ' unique' : '') :
+    '3,905 exhaustive') + ' + 128 fresh' + (property === 'none' ? '' : ' · ' + labelsByRule[property]) +
+    (seed === null ? '' : ' · Seed ' + seed)
+  el('rerun').hidden = !saved.get(keyFor())?.length
+}
+function fillSettings(config) {
+  const bounds = config.bounds || base
+  el('sampled').checked = !!config.bounds
+  el('bounds').disabled = !config.bounds
+  for (const name of Object.keys(base)) {
+    if (typeof base[name] === 'boolean') el(name).checked = bounds[name]
+    else el(name).value = bounds[name]
+  }
+  el('property').value = config.property
+  el('seed').value = config.seed ?? ''
+  el('issue').textContent = ''
+}
+el('sampled').onchange = () => el('bounds').disabled = !el('sampled').checked
+el('configure').onclick = () => {
+  pause()
+  fillSettings(setup())
+  el('settings').showModal()
+}
+el('dismiss').onclick = () => el('settings').close()
+el('defaults').onclick = () => fillSettings(defaults(problem))
+el('settingsForm').onsubmit = event => {
+  event.preventDefault()
+  try {
+    let bounds = null
+    if (el('sampled').checked) {
+      bounds = {}
+      for (const name of Object.keys(base))
+        bounds[name] = typeof base[name] === 'boolean' ? el(name).checked : Number(el(name).value)
+      validateBounds(bounds)
+    }
+    const property = el('property').value
+    if (bounds?.sorted && property==='reverse') throw Error('Turn off sorted inputs to check reversal.')
+    setups.set(problem, {bounds,property,seed:el('seed').value==='' ? null : Number(el('seed').value)})
+    el('settings').close()
+    refreshConfig()
+    status('Settings applied', 'Run tests to check the new configuration.')
+  } catch (error) { el('issue').textContent = error.message }
+}
+function switchSide(index) {
+  side = index
+  el('solutionTab').className = side ? '' : 'active'
+  el('referenceTab').className = side ? 'active' : ''
+  el('filename').textContent = side ? 'reference.cpp' : 'solution.cpp'
+  setSource(pair[side])
+  editor?.focus()
+}
+el('referenceTab').onclick = () => switchSide(1)
+el('solutionTab').onclick = () => switchSide(0)
+el('customMode').onclick = () => changeProblem(custom() ? 'max' : 'custom')
+el('statement').onclick = () => {
+  const p = selected()
+  show(p.title,p.description,custom() ?
+    'Put your fast implementation in Optimized and your independent check in Brute force. The editable demo compares two maximum-subarray algorithms. Change both to test your own problem. Neither program is presumed correct.' : p.detail,
+    'C++17 · int solve(const vector<int>& nums)\nReturn one integer per nonempty array. The driver handles input and output. Use Test settings to change the domain.',
+    el('configSummary').textContent)
+  const sample = custom() ? problems.max : p
+  for (const a of [sample.sample,sample.edge])
+    entry((custom()?'Demo · ':'') + '[' + a.join(', ') + '] → ' + sample.oracle(a) +
+      (a===sample.sample ? '\n'+sample.reason : ''))
+}
 
 function example(id) {
   const code = starter(selected(), id === 'fixed')
@@ -27,6 +147,7 @@ function setSource(code) {
 function status(title, message = '', badge = 'Ready', version = 'C++17') {
   pause()
   el('groups').replaceChildren()
+  el('properties').textContent = ''
   el('groupHint').textContent = worker ? 'Testing…' : 'Run tests to explore cases'
   el('result').textContent = title
   el('replay').textContent = message
@@ -40,6 +161,11 @@ function status(title, message = '', badge = 'Ready', version = 'C++17') {
 }
 function dirty() {
   if (updating || worker) return
+  if (custom()) {
+    pair[side] = source()
+    status('Ready to compare','Both functions run on the same inputs.')
+    return
+  }
   el('choice').value = 'custom'
   drafts.set(problem, source())
   el('choice').querySelector('[value=custom]').disabled = false
@@ -51,6 +177,17 @@ function changeProblem(key) {
   el('description').textContent = selected().description
   el('number').textContent = 'Array ' + String(Object.keys(problems).indexOf(key)+1).padStart(2,'0')
   el('category').textContent = selected().tag
+  el('tabs').hidden = !custom()
+  el('choice').hidden = custom()
+  el('filename').textContent = 'solution.cpp'
+  el('customMode').textContent = custom() ? 'Built-in lab' : 'Compare C++'
+  refreshConfig()
+  if (custom()) {
+    el('number').textContent = 'Custom'
+    switchSide(0)
+    status('Ready to compare','Edit both tabs or run the demo. A disagreement is a mismatch, not proof of which program is right.')
+    return
+  }
   const options = list.map((id,i) => new Option(labels[i],id))
   const draft = new Option('My solution','custom')
   draft.disabled = !drafts.has(key)
@@ -86,19 +223,24 @@ function selectStep(index) {
     box.textContent = String(value)
     return box
   }))
-  el('expected').textContent = selected().oracle(input)
+  el('expected').textContent = activeWitness.rows[position].expected
   el('actual').textContent = outputs[position]
   const previous = currentTrace[position-1]
   let note = 'Original failing input'
   if (!last) note = 'No smaller failing input found.'
   else if (previous) {
-    if (previous.length > input.length) note = 'Removed one element'
+    if (previous.length > input.length) note = 'Removed ' + (previous.length-input.length) + (previous.length-input.length===1?' element':' elements')
+    else if (input.filter((x,i)=>x!==previous[i]).length>1) note = 'Simplified and sorted values'
     else {
       const i = input.findIndex((x,j) => x !== previous[j])
       note = 'Changed ' + previous[i] + ' to ' + input[i]
     }
     note += ' · Still fails'
   }
+  if (activeWitness.limited) note += ' · Reduction budget reached'
+  const rule = currentResult.property.name
+  if (activeWitness.mode === 'property' && rule !== 'nonnegative')
+    note += ' · Compared with [' + (rule==='reverse' ? input.slice().reverse() : input.slice().sort((a,b)=>a-b)) + ']'
   el('stepNote').textContent = note
   if (position === last) pause()
 }
@@ -130,10 +272,10 @@ function entry(text) {
 
 function showCases(group, offset) {
   const {length, total, failures} = group
-  show('Arrays of length ' + length, failures.length + ' of ' + total + ' failed · ' + el('version').textContent)
+  show('Arrays of length ' + length, failures.length + ' of ' + total + (custom() ? ' mismatches · ' : ' failed · ') + el('version').textContent)
   if (!failures.length) entry('Every input of this length passed.')
-  for (const {input, actual} of failures.slice(offset, offset + 8)) {
-    entry('[' + input.join(', ') + ']\nExpected ' + selected().oracle(input) + '   ·   Actual ' + actual)
+  for (const {input, actual, expected} of failures.slice(offset, offset + 8)) {
+    entry('[' + input.join(', ') + ']\n' + (custom()?'Brute force ':'Expected ') + expected + (custom()?'   ·   Optimized ':'   ·   Actual ') + actual)
   }
   if (failures.length <= 8) return
   const page = document.createElement('div')
@@ -165,53 +307,128 @@ el('animate').onclick = () => {
   el('animate').textContent = 'Ⅱ Pause'
   playback = setInterval(() => selectStep(position + 1), 850)
 }
-el('history').onclick = () => {
-  show('Run history', runs.length ? 'Last 20 completed C++ runs in this tab. No source is saved.' :
-    'Run a C++ solution to start your history. The JavaScript preview is excluded.')
-  for (const run of runs) entry(run)
-  if (runs.length) {
-    const clear = document.createElement('button')
-    clear.textContent = 'Clear history'
-    clear.onclick = () => { runs.length = 0; el('history').onclick() }
-    el('body').append(clear)
+function actions(...items) {
+  const div = document.createElement('div')
+  div.className = 'actions'
+  for (const [title, fn] of items) {
+    const button = document.createElement('button')
+    button.textContent = title
+    button.onclick = fn
+    div.append(button)
+  }
+  el('body').append(div)
+}
+function historyView() {
+  show('Run history','Keep up to 20 summaries, seeds and regression pairs. Source is never saved. Restore uses the current code, so paste both functions again after reloading a custom problem.')
+  const label = document.createElement('label')
+  const check = document.createElement('input')
+  check.type = 'checkbox'
+  check.checked = persist
+  check.onchange = () => {
+    persist = check.checked
+    if (!writeHistory()) {
+      check.checked = false
+      entry('Browser storage unavailable. Changes could not be saved.')
+    }
+  }
+  label.append(check,' Remember history on this device')
+  el('body').append(label)
+  if (!runs.length) entry('No completed C++ runs yet.')
+  else actions(['Clear all',()=>{runs.length=0;writeHistory();historyView()}])
+  for (const [i,item] of runs.entries()) {
+    entry(item.summary)
+    actions(['Restore cases',()=>{
+      if (worker) return
+      el('modal').close()
+      setups.set(item.problem,{...item.setup,seed:item.seed})
+      if (problem!==item.problem) changeProblem(item.problem)
+      saved.set(keyFor(),item.saved)
+      memories.set(keyFor(),{mode:item.mode,previous:[]})
+      refreshConfig()
+      status('Replay ready', 'Seed ' + item.seed + ' restored. Check the code and run to repeat the suite and saved inputs.')
+    }],['Metrics',()=>benchmarks(item.metrics)],['Delete',()=>{runs.splice(i,1);writeHistory();historyView()}])
   }
 }
+el('history').onclick = historyView
+function benchmarks(m) {
+  show('Performance', 'Browser measurements for a completed run. Asset requests can overlap compiler initialization. Shrinking includes rechecks. Timings are not additive.')
+  if (!m || !['assetMs','transfer','imports','compile','referenceCompile','execution','candidate','reference','shrink','rate'].every(k=>Number.isFinite(m[k]))) return entry('Run a solution to measure it, or choose Metrics in History.')
+  const ms = x => x.toFixed(1)+' ms'
+  entry('Toolchain requests    ' + ms(m.assetMs) + '\nTransferred           ' + (m.transfer/1048576).toFixed(2) + ' MiB\nModule imports        ' + ms(m.imports) +
+    '\nSolution compile      ' + ms(m.compile) + '\nReference compile     ' + ms(m.referenceCompile))
+  entry('Generate + test       ' + ms(m.execution) + '\nSolution batches      ' + ms(m.candidate) +
+    '\nReference batches     ' + ms(m.reference) + '\nShrink + verify       ' + ms(m.shrink) +
+    '\nReduction probes      ' + m.probes + '\nMain + fresh cases/s  ' + Math.round(m.rate))
+  entry('Throughput includes replay and property checks in elapsed time. Transfer size depends on browser caching. Compare runs on the same device.')
+}
+el('bench').onclick = () => benchmarks(lastMetrics)
+function showWitness(w) {
+  pause()
+  activeWitness = w
+  currentTrace = w.rows.map(r=>r.input)
+  outputs = w.rows.map(r=>r.actual)
+  el('expectedLabel').textContent = w.mode==='property' ?
+    ({reverse:'Reversed',sort:'Sorted',nonnegative:'Lower bound'})[currentResult.property.name] : custom() ? 'Brute force' : 'Expected'
+  el('actualLabel').textContent = custom() ? 'Optimized' : 'Actual'
+  el('witnessTabs').replaceChildren(...currentResult.witnesses.map(item=>{
+    const button = document.createElement('button')
+    button.textContent = item.label
+    button.className = item===w ? 'active' : ''
+    button.onclick = () => showWitness(item)
+    return button
+  }))
+  selectStep(currentTrace.length-1)
+}
 function render(result, timing) {
-  const {failures,total,replay,fresh,groups,traceOutputs} = result
-  const prior = saved.get(problem)
-  const failed = failures || fresh.failures || replay.includes(false)
-  const message = replay.map((pass,i) =>
-    (i ? 'Reduced' : 'Original') + ' [' + prior[i] + '] · ' + (pass ? 'passed' : 'failed')).join('\n')
-  status(failures + ' of ' + total.toLocaleString('en-US') + ' failed', message,
-    failed ? 'Wrong answer' : 'Tested cases passed', timing ? 'C++17 / WASM' : 'JS PREVIEW')
+  currentResult = result
+  const {failures,total,replay,fresh,groups,property,previous,witnesses} = result
+  const key = keyFor()
+  const prior = saved.get(key)
+  const failed = failures || fresh.failures || property.failures || previous.failures || previous.violations || replay.includes(false)
+  const message = replay.map((pass,i)=>
+    (i ? 'Reduced' : 'Original')+' ['+prior[i]+'] · '+(pass?'passed':'failed')).join('\n')
+  const suffix = custom() ? ' mismatches' : ' failed'
+  const verdict = failed ? (failures || fresh.failures || previous.failures ? (custom()?'Mismatch':'Wrong answer') :
+    property.failures || previous.violations ? 'Property violation' : 'Regression failed') : custom() ? 'Programs agree on tested inputs' : 'Tested cases passed'
+  status(failures+' of '+total.toLocaleString('en-US')+suffix,message,verdict,timing?'C++17 / WASM':'JS PREVIEW')
   el('badge').className = failed ? 'bad' : 'good'
   el('meter').hidden = false
-  el('meter').style.setProperty('--pass', 100 * (total-failures)/total + '%')
-  currentTrace = result.trace
-  outputs = traceOutputs
+  el('meter').style.setProperty('--pass',100*(total-failures)/total+'%')
   groupResults(groups)
-  if (failures) {
-    saved.set(problem, regressions(currentTrace))
+  const more = []
+  if (previous.total) more.push('Prior cases · '+previous.failures+' of '+previous.total+' still differ')
+  if (previous.checks) more.push('Prior properties · '+previous.violations+' of '+previous.checks+' still violated')
+  if (property.total) more.push(labelsByRule[property.name]+' · '+property.failures+' of '+property.total+' violated')
+  if (setup().bounds) more.push(result.unique+' distinct main inputs')
+  el('properties').textContent = more.join('\n')
+  if (witnesses.length) {
+    saved.set(key, regressions(witnesses[0].rows.map(r=>r.input)))
+    memories.set(key,{previous:result.failedInputs,previousProperties:result.failedProperties,mode:witnesses[0].mode})
     el('details').hidden = false
-    selectStep(currentTrace.length - 1)
+    showWitness(witnesses[0])
   }
+  refreshConfig()
   if (timing) {
-    runs.unshift([
-      selected().title + ' · ' + new Date().toLocaleTimeString(),
-      el('choice').selectedOptions[0].text + ' · ' + el('badge').textContent,
-      failures + '/' + total + ' exhaustive failures · ' + fresh.failures + '/' + fresh.total + ' fresh failures',
-      'Seed ' + fresh.seed + ' · ' + (timing.setupMs + timing.checkMs) + ' ms',
-      message
-    ].filter(Boolean).join('\n'))
-    runs.length = Math.min(20, runs.length)
+    const m = timing.measurements
+    m.rate = (total+fresh.total)*1000/Math.max(.01,m.execution)
+    lastMetrics = m
+    const summary = [
+      selected().title+' · '+new Date().toLocaleString(),
+      (custom()?'Comparison':el('choice').selectedOptions[0].text)+' · '+verdict,
+      failures+'/'+total+' main · '+fresh.failures+'/'+fresh.total+' fresh'+suffix,
+      ...more, 'Seed '+fresh.seed+' · '+(timing.setupMs+timing.checkMs)+' ms',message
+    ].filter(Boolean).join('\n')
+    runs.unshift({problem,summary,setup:setup(),seed:fresh.seed,metrics:m,
+      saved:saved.get(key)||[],mode:memories.get(key)?.mode||'compare'})
+    runs.length = Math.min(20,runs.length)
+    if (persist && !writeHistory()) el('properties').textContent += '\nHistory storage unavailable.'
   }
-  el('fresh').textContent = 'Fresh cases · ' + fresh.failures + ' of ' + fresh.total + ' failed · Seed ' + fresh.seed +
-    (fresh.first ? ' · First failure [' + fresh.first + ']' : '')
-  el('timing').textContent = timing ? 'Load + compile ' + timing.setupMs + ' ms · Run + compare ' + timing.checkMs + ' ms' :
+  el('fresh').textContent = 'Fresh cases · '+fresh.failures+' of '+fresh.total+suffix+' · Seed '+fresh.seed
+  el('timing').textContent = timing ? 'Load + compile '+timing.setupMs+' ms · Run + compare '+timing.checkMs+' ms' :
     'Example simulation · Run tests to compile C++17.'
 }
 function lock(active) {
-  for (const id of ['library','choice','reset','fallback','expand','focusRun']) el(id).disabled = active
+  for (const id of ['library','customMode','configure','solutionTab','referenceTab','rerun','choice','reset','fallback','expand','focusRun']) el(id).disabled = active
   el('compile').hidden = active
   el('cancel').hidden = !active
   editor?.updateOptions({readOnly:active})
@@ -228,12 +445,13 @@ function deadline(ms) {
   timer = setTimeout(() => stop('Time limit reached', 'Worker stopped after ' + ms/1000 + ' seconds.'), ms)
 }
 function run() {
-  if (worker || el('modal').open) return
+  if (worker || el('modal').open || el('settings').open) return
   focusMode(false)
   if (location.protocol === 'file:') return status('Open the hosted site', 'C++ compilation needs the built site served over HTTP or HTTPS.')
-  const code = source()
+  const code = custom() ? pair[0] : source()
   try {
     submission(code)
+    if (custom()) submission(pair[1],'reference.cpp')
     const url = URL.createObjectURL(new Blob([workerSource()], {type:'text/javascript'}))
     try { worker = new Worker(url) } finally { URL.revokeObjectURL(url) }
     const current = worker
@@ -254,7 +472,11 @@ function run() {
         render(data.result, data)
       }
     }
-    current.postMessage({source:code, problem, saved:saved.get(problem) || [], seed:seed(),
+    const key = keyFor()
+    const memory = memories.get(key)
+    current.postMessage({source:code, referenceSource:custom()?pair[1]:undefined,
+      problem, saved:saved.get(key) || [], seed:setup().seed ?? seed(),
+      options:{...setup(),previous:memory?.previous || [],previousProperties:memory?.previousProperties || [],replayMode:memory?.mode || 'compare'},
       assets:new URL('./vendor/',document.baseURI).href})
   } catch(error) { stop('Run failed', error.message) }
 }
@@ -284,13 +506,21 @@ el('library').onclick = () => {
 el('close').onclick = () => el('modal').close()
 el('limits').onclick = () => show('Inputs & limits',
   'Write int solve(const vector<int>& nums). The driver supplies standard containers, algorithms, numeric utilities, climits and using namespace std. Return one integer. Avoid main, printing, exceptions and global state.',
-  'All 3,905 arrays of length 1–5 over −2 to 2, plus 128 fresh arrays of length 6–10 over −10 to 10. Fresh failures are listed separately.',
+  'Default built-in suite: all 3,905 arrays of length 1–5 over −2 to 2, plus 128 fresh arrays of length 6–10 over −10 to 10. Use Test settings for different bounds. Both suites support reduction.',
   'Experimental local runner · 32 KiB source, 64 MiB candidate memory, 64 KiB output per batch. Compilation gets 120 seconds and the full execution phase gets 5 seconds. The compiler itself can use more memory. Only run code you trust.')
 el('help').onclick = () => show('How it works',
   '1. Choose a problem, edit the C++ function or select an example. Your code stays in this tab. Switch back to My solution to recover edits.',
   '2. Run tests. A worker compiles to WebAssembly. A separate reference calculation checks each answer. The initial preview uses JavaScript.',
   '3. Drag the reduction slider to inspect a failure or select an array length in Case explorer. After edits, the original and reduced inputs run first. Passing the suite only covers the tested cases.')
-el('reset').onclick = () => { el('choice').value = 'zero'; loadExample() }
+el('reset').onclick = () => {
+  if (custom()) {
+    if (!window.confirm('Replace this function with the demo example?')) return
+    pair[side] = side ? initialReference : starter(problems.max)
+    switchSide(side)
+    status('Example restored')
+  } else { el('choice').value = 'zero'; loadExample() }
+}
+el('rerun').onclick = run
 el('choice').onchange = loadExample
 el('copy').onclick = async () => {
   try {
